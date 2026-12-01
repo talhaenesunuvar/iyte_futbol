@@ -5,6 +5,7 @@ import AltKisim from "@/components/AltKisim";
 import { ayarlar } from "@/lib/ayar";
 import { OKUL_ILK, OKUL_SON, gunEtiket, okulDoluluk } from "@/lib/okul-saha";
 import { OG_BASE, SITE_AD } from "@/lib/site";
+import { haritaBilgi } from "@/lib/harita";
 
 const ACIKLAMA = "Kampüs çevresindeki halı sahalar: okul sahasının dolu ve boş saatleri, Köy Sahası ücretsiz randevusu.";
 
@@ -25,6 +26,7 @@ const disMi = (u: string) => /^https?:\/\//.test(u);
 export default async function Page() {
   const [a, okul] = await Promise.all([ayarlar(), okulDoluluk()]);
   const koyDis = disMi(a.koy_url);
+  const koyHarita = haritaBilgi(a.koy_harita, a.koy_konum);
   return (
     <div className="s-sayfa t-saha">
       <UstMenu />
@@ -89,6 +91,12 @@ export default async function Page() {
             <p>Mahallenin halı sahası. Her gün 17.00–03.00 arası saat başı; gününü ve saatini seç, randevunu al.</p>
             <span className="git">Randevu sayfasını aç ↗</span>
           </a>
+          {(a.koy_adres || koyHarita) && (
+            <p className="koy-konum">
+              {a.koy_adres && <span>{a.koy_adres}</span>}
+              {koyHarita && <a href={koyHarita.link} target="_blank" rel="noopener noreferrer">Konumu Google Haritalar&apos;da aç ↗</a>}
+            </p>
+          )}
         </section>
       </main>
       <AltKisim />

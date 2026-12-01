@@ -4,9 +4,10 @@ import UstMenu from "@/components/UstMenu";
 import AltKisim from "@/components/AltKisim";
 import { formaVitrin } from "@/lib/forma";
 import { OG_BASE, SITE_AD } from "@/lib/site";
+import { gorselYolu } from "@/lib/forma-ortak";
 import FormaIstemci from "./FormaIstemci";
 
-const ACIKLAMA = "İYTE Futbol forması ön siparişi. Kaporanı bırak, adını ve numaranı yazdır; parti dolunca toplu üretime giriyor.";
+const ACIKLAMA = "İYTE Futbol forması ön siparişi, JOGO iş birliğiyle. Rengini ve bedenini seç, adını ve numaranı yazdır; parti dolunca toplu üretime giriyor.";
 
 export async function generateMetadata(_: unknown, parent: ResolvingMetadata): Promise<Metadata> {
   const images = (await parent).openGraph?.images ?? [];
@@ -25,7 +26,7 @@ export default async function Page() {
   const kalan = Math.max(0, v.hedef - v.onayli);
   const oran = Math.min(100, Math.round((v.onayli / v.hedef) * 100));
   const adimlar: [string, string][] = [
-    ["Formanı hazırla", `Bedenini seç (${v.bedenler[0] ?? "XS"}–${v.bedenler[v.bedenler.length - 1] ?? "4XL"}). Arkaya isim ve numara +${TL(v.yaziUcret)}, 3D logo +${TL(v.logo3dUcret)}; ikisi de isteğe bağlı.`],
+    ["Formanı hazırla", `Rengini (kırmızı ya da beyaz) ve bedenini seç (${v.bedenler[0] ?? "XS"}–${v.bedenler[v.bedenler.length - 1] ?? "4XL"}). Arkaya isim ve numara +${TL(v.yaziUcret)}, 3D logo +${TL(v.logo3dUcret)}; ikisi de isteğe bağlı.`],
     ["Kaporanı bırak", `${TL(v.kapora)} kaporayı IBAN'a gönder, açıklamaya sipariş kodunu yaz.`],
     ["Parti dolsun", `Toplu üretim için ${v.hedef} kişi gerekiyor. Kaporası onaylanan herkes sayılır.`],
     ["Kalanı öde", "Parti dolunca sana yazıyoruz; seçeneklerine göre kalan tutar ödenince üretime giriyor."],
@@ -35,14 +36,33 @@ export default async function Page() {
       <UstMenu />
       <main>
         <section className="s-giris kap">
-          <p className="s-etiket">Forma lansmanı</p>
+          <p className="s-etiket">Forma lansmanı · JOGO iş birliğiyle</p>
           <h1>Forma</h1>
           <p className="s-soz">Topluluğun forması geldi. Tek tek değil, parti parti üretiliyor: {v.hedef} kişi olunca sipariş veriliyor.</p>
           <div className="s-dugme">
             <a className="btn" href="#siparis">Sipariş ver</a>
-            <span className="fiyat">{TL(v.fiyat)} <small>· kapora {TL(v.kapora)} · seçenekler isteğe bağlı</small></span>
+            <span className="fiyat">{TL(v.fiyat)} <small>· kapora {TL(v.kapora)} · kırmızı ve beyaz</small></span>
           </div>
         </section>
+
+        <FormaIstemci bedenler={v.bedenler} fiyat={v.fiyat} kapora={v.kapora} yaziUcret={v.yaziUcret} logo3dUcret={v.logo3dUcret} gorseller={v.gorseller} jogo={v.jogo} />
+
+        {v.gorseller.length > 0 && (
+          <section className="s-bolum kap" id="lansman" aria-labelledby="lansman-b">
+            <h2 id="lansman-b" className="s-h2">Lansmandan</h2>
+            <ul className="lansman">
+              {v.gorseller.map((g, i) => (
+                <li key={g.id}>
+                  <a href={gorselYolu(g)} target="_blank" rel="noopener noreferrer" aria-label={`${g.aciklama || `Lansman fotoğrafı ${i + 1}`}, büyük aç`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={gorselYolu(g)} alt={g.aciklama || `Lansman fotoğrafı ${i + 1}`} loading="lazy" />
+                  </a>
+                  {g.aciklama && <span>{g.aciklama}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="s-bolum kap" id="parti" aria-labelledby="parti-b">
           <div className="parti s-kart">
@@ -74,7 +94,6 @@ export default async function Page() {
           </ol>
         </section>
 
-        <FormaIstemci bedenler={v.bedenler} fiyat={v.fiyat} kapora={v.kapora} yaziUcret={v.yaziUcret} logo3dUcret={v.logo3dUcret} />
       </main>
       <AltKisim />
     </div>

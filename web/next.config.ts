@@ -20,7 +20,8 @@ const csp = [
   `img-src 'self' data: blob:${onizleme ? " https://vercel.live https://vercel.com" : ""}`,
   `font-src 'self'${onizleme ? " https://vercel.live https://assets.vercel.com" : ""}`,
   `connect-src 'self'${dev ? " ws:" : ""}${onizleme ? " https://vercel.live wss://ws-us3.pusher.com" : ""}`,
-  `frame-src ${onizleme ? "https://vercel.live" : "'none'"}`,
+  // Koy Sahasi sayfasindaki gomulu harita (Google Haritalar)
+  `frame-src https://www.google.com${onizleme ? " https://vercel.live" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

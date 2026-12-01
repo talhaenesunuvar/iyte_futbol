@@ -10,7 +10,7 @@ export async function tohumForma(sql: postgres.Sql) {
     { ad: "Can Yıldız", telefon: "5550000003", beden: "L", arka: "CAN", no: 9, kod: "F-ORNK3", durum: "kapora_bekliyor" },
   ];
   for (const s of liste) {
-    await sql`insert into forma_siparis (parti_id, ad, telefon, beden, arka_isim, numara, kod, durum, ornek)
-      values (${p.id}, ${s.ad}, ${s.telefon}, ${s.beden}, ${s.arka}, ${s.no}, ${s.kod}, ${s.durum}, true) on conflict do nothing`;
+    await sql`insert into forma_siparis (parti_id, ad, telefon, beden, renk, arka_isim, numara, kod, durum, ornek)
+      values (${p.id}, ${s.ad}, ${s.telefon}, ${s.beden}, 'kirmizi', ${s.arka}, ${s.no}, ${s.kod}, ${s.durum}, true) on conflict do nothing`;
   }
 }

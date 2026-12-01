@@ -5,7 +5,7 @@ import UstMenu from "@/components/UstMenu";
 import AltKisim from "@/components/AltKisim";
 import { OG_BASE, SITE_AD } from "@/lib/site";
 import {
-  ASAMA_AD, DURUM_AD, MEVKI_KISA, SIRALI_ASAMA, asistKralligi, golKralligi, kazanan, oynandi, oyuncuBul, oyuncuIstatistik, puanDurumu, tarihYaz, turnuvaVerisi,
+  ASAMA_AD, DURUM_AD, MEVKI_KISA, SIRALI_ASAMA, asistKralligi, elemeKuraKaydi, golKralligi, kazanan, oynandi, oyuncuBul, oyuncuIstatistik, puanDurumu, tarihYaz, turnuvaVerisi,
   type Gol, type Kart, type Mac, type Oyuncu, type Takim,
 } from "@/lib/turnuva";
 import Agac from "./Agac";
@@ -28,10 +28,11 @@ export async function generateMetadata(_: unknown, parent: ResolvingMetadata): P
 
 export default async function Page() {
   const v = await turnuvaVerisi();
+  const elemeKura = v ? !!(await elemeKuraKaydi(v.turnuva.id)).kura : false;
   return (
     <div className="s-sayfa t-tur">
       <UstMenu />
-      <main>{v ? <Icerik v={v} /> : <Bos />}</main>
+      <main>{v ? <Icerik v={v} elemeKura={elemeKura} /> : <Bos />}</main>
       <AltKisim />
     </div>
   );
@@ -49,7 +50,7 @@ function Bos() {
 
 type V = NonNullable<Awaited<ReturnType<typeof turnuvaVerisi>>>;
 
-function Icerik({ v }: { v: V }) {
+function Icerik({ v, elemeKura }: { v: V; elemeKura: boolean }) {
   const { turnuva: t, takimlar, maclar, goller, oyuncular, kartlar } = v;
   const ad = new Map(takimlar.map((k) => [k.id, k]));
   const puan = puanDurumu(takimlar, maclar);
@@ -128,7 +129,14 @@ function Icerik({ v }: { v: V }) {
 
       {eleme.length > 0 && (
         <section className="s-bolum kap" id="agac">
-          <div className="bas-satir"><h2>Eleme ağacı</h2><PaylasDugmesi yol={`/turnuva/gorsel/agac?t=${t.id}`} dosya={`${t.ad}-eleme-agaci`} /></div>
+          <div className="bas-satir">
+            <h2>Eleme ağacı</h2>
+            {/* Kayitli eleme kurasi varsa (1.ler - 2.ler) cekim ekrani; grup kurasindaki "Kura cekimini izle" gibi */}
+            <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 16px" }}>
+              {elemeKura && <Link className="paylas" href="/turnuva/kura/eleme">Eleme kurasını izle →</Link>}
+              <PaylasDugmesi yol={`/turnuva/gorsel/agac?t=${t.id}`} dosya={`${t.ad}-eleme-agaci`} />
+            </span>
+          </div>
           <p className="s-aciklama">Rövanş yok, ikinci şans yok. Kaybeden elenir; beraberlikte penaltılar. Yarı finali kaybedenler 3.lük maçında karşılaşır.</p>
           <Agac maclar={eleme} takimlar={takimlar} />
         </section>

@@ -149,6 +149,17 @@ export async function turnuvaPanel(id: number) {
   return turnuvaYukle(sql, id);
 }
 
+// Eleme kurasi kaydi (onbellekli): cekim sirasi (ham JSON; src/lib/eleme-kura.ts elemeKuraCoz) + zamani.
+// Eleme kura ekrani, turnuva sayfasindaki "Eleme kurasini izle" baglantisi ve panel kullanir; panel kurasi ETIKET.turnuva'yi dusurur.
+export async function elemeKuraKaydi(id: number): Promise<{ kura: string | null; zaman: string | null }> {
+  "use cache";
+  cacheTag(ETIKET.turnuva);
+  cacheLife("minutes");
+  const sql = await db();
+  const [t] = await sql<{ eleme_kura: string | null; eleme_kura_zaman: Date | null }[]>`select eleme_kura, eleme_kura_zaman from turnuva where id = ${id}`;
+  return { kura: t?.eleme_kura ?? null, zaman: t?.eleme_kura_zaman ? new Date(t.eleme_kura_zaman).toISOString() : null };
+}
+
 // YALNIZ PANEL (yetkiGerekli sonrasi): oyuncunun ogrenci no'su. Onbelleksiz, herkese acik sayfalarda kullanma.
 export async function oyuncuGizli(turnuvaId: number): Promise<Map<number, OyuncuGizli>> {
   const sql = await db();

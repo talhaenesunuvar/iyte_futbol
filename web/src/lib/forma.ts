@@ -3,6 +3,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db } from "./db";
 import { ETIKET, ayarlar, ayarlarTaze, sayi, type Ayarlar } from "./ayar";
 import { kisaKod } from "./islem";
+import { gorselListe } from "./gorsel";
+import type { FormaRenk, VitrinGorsel } from "./forma-ortak";
 
 // Forma on siparisi. Toplu uretim icin parti hedef kisiye ulasmali. Her siparis kapora ile baslar;
 // onayli = kapora_alindi + odendi. Onayli sayi hedefe ulasinca parti 'doldu' olur ve kalan odeme istenir.
@@ -44,7 +46,11 @@ export function basHarf(ad: string) {
 }
 
 export type FormaOzet = { fiyat: number; kapora: number; hedef: number; onayli: number; bekleyen: number; partiNo: number | null };
-export type FormaVitrin = FormaOzet & { kisiler: { ad: string; onayli: boolean }[]; bedenler: string[]; iban: string; ibanAlici: string; yaziUcret: number; logo3dUcret: number };
+export type FormaVitrin = FormaOzet & {
+  kisiler: { ad: string; onayli: boolean }[]; bedenler: string[]; iban: string; ibanAlici: string; yaziUcret: number; logo3dUcret: number;
+  // Panelden yuklenen lansman/urun fotograflari ve JOGO is birligi logosu (yoksa null)
+  gorseller: VitrinGorsel[]; jogo: VitrinGorsel | null;
+};
 
 // Herkese acik: en eski acik parti (yoksa son parti degil, null) ve ilerleme
 export async function formaVitrin(): Promise<FormaVitrin> {
@@ -59,6 +65,8 @@ export async function formaVitrin(): Promise<FormaVitrin> {
     ? await sql<{ ad: string; durum: SiparisDurum }[]>`select ad, durum from forma_siparis where parti_id = ${p.id} and durum <> 'iptal' order by id`
     : [];
   const onayli = satir.filter((s) => s.durum === "kapora_alindi" || s.durum === "odendi").length;
+  const gorseller = await gorselListe("forma_galeri");
+  const [jogo] = await gorselListe("jogo");
   return {
     fiyat: f.fiyat,
     kapora: f.kapora,
@@ -72,6 +80,8 @@ export async function formaVitrin(): Promise<FormaVitrin> {
     ibanAlici: a.iban_alici,
     yaziUcret: f.yazi,
     logo3dUcret: f.logo3d,
+    gorseller,
+    jogo: jogo ?? null,
   };
 }
 
@@ -83,7 +93,7 @@ export async function formaOzet(): Promise<FormaOzet> {
   return { fiyat: v.fiyat, kapora: v.kapora, hedef: v.hedef, onayli: v.onayli, bekleyen: v.bekleyen, partiNo: v.partiNo };
 }
 
-export type SiparisGirdi = { ad: string; telefon: string; beden: string; arka_isim: string; numara: number | null; yazi: boolean; logo3d: boolean; ornek?: boolean; durum?: SiparisDurum };
+export type SiparisGirdi = { ad: string; telefon: string; beden: string; renk: FormaRenk; arka_isim: string; numara: number | null; yazi: boolean; logo3d: boolean; ornek?: boolean; durum?: SiparisDurum };
 
 // Siparisi hedefin altinda kisi olan en eski acik partiye ekler; yoksa yeni parti acar. Kod doner.
 export async function siparisEkle(g: SiparisGirdi): Promise<{ kod: string; partiId: number; tutar: number }> {
@@ -103,8 +113,8 @@ export async function siparisEkle(g: SiparisGirdi): Promise<{ kod: string; parti
       const kod = kisaKod("F");
       try {
         const tutar = tutarHesap(f, g);
-        await t`insert into forma_siparis (parti_id, ad, telefon, beden, arka_isim, numara, yazi, logo3d, tutar, kod, durum, ornek)
-          values (${partiId}, ${g.ad}, ${g.telefon}, ${g.beden}, ${g.yazi ? g.arka_isim : ""}, ${g.yazi ? g.numara : null}, ${g.yazi}, ${g.logo3d}, ${tutar}, ${kod}, ${g.durum ?? "kapora_bekliyor"}, ${g.ornek ?? false})`;
+        await t`insert into forma_siparis (parti_id, ad, telefon, beden, renk, arka_isim, numara, yazi, logo3d, tutar, kod, durum, ornek)
+          values (${partiId}, ${g.ad}, ${g.telefon}, ${g.beden}, ${g.renk}, ${g.yazi ? g.arka_isim : ""}, ${g.yazi ? g.numara : null}, ${g.yazi}, ${g.logo3d}, ${tutar}, ${kod}, ${g.durum ?? "kapora_bekliyor"}, ${g.ornek ?? false})`;
         return { kod, partiId, tutar };
       } catch (e) {
         if ((e as { code?: string }).code !== "23505" || i > 3) throw e;

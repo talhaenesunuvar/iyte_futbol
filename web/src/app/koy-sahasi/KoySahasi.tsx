@@ -4,12 +4,14 @@ import { useActionState, useMemo, useState, useSyncExternalStore } from "react";
 import { SLOTLAR, gectiMi, gunBaslik, gunler, slotAnahtar, type Gun, type KoyDoluluk, type RandevuSonuc } from "@/lib/koy-sahasi";
 import { randevuAction } from "./islemler";
 import BotTuzagi from "@/components/BotTuzagi";
+import type { HaritaBilgi } from "@/lib/harita";
 
 const dakikaDinle = (cb: () => void) => { const t = setInterval(cb, 60_000); return () => clearInterval(t); };
 
 // Koy Sahasi randevu sayfasi. Topluluk sitesinden ayri durur: kendi ust seridi ve altligi var, IYTE menusu yok.
 // Ileride koy alt alan adinda (KOY_HOST, src/proxy.ts) dogrudan bu sayfa acilir.
-export default function KoySahasi({ doluluk }: { doluluk: KoyDoluluk }) {
+export default function KoySahasi({ doluluk, adres, harita }: { doluluk: KoyDoluluk; adres: string; harita: HaritaBilgi | null }) {
+  const konumVar = !!harita || !!adres;
   // "Simdi" dakika cozunurlugunde dis depo: sunucu anlik degeri 0 (takvim yok, hidrasyon uyusmazligi olmaz)
   const dakika = useSyncExternalStore(dakikaDinle, () => Math.floor(Date.now() / 60_000), () => 0);
   const simdi = useMemo(() => (dakika ? new Date(dakika * 60_000) : null), [dakika]);
@@ -40,7 +42,10 @@ export default function KoySahasi({ doluluk }: { doluluk: KoyDoluluk }) {
           <p className="etiket">Halı saha · ücretsiz randevu</p>
           <h1>Köy Sahası</h1>
           <p className="soz">Mahallenin halı sahası. Takımını topla, saatini seç, sahaya gel. Randevu ücretsiz; haftada bir randevu alınabilir.</p>
-          <div className="dugme"><a className="btn" href="#randevu">Saat seç</a></div>
+          <div className="dugme">
+            <a className="btn" href="#randevu">Saat seç</a>
+            {konumVar && <a className="btn iki" href="#konum">Saha nerede?</a>}
+          </div>
         </section>
 
         <section className="randevu kap" id="randevu">
@@ -119,6 +124,23 @@ export default function KoySahasi({ doluluk }: { doluluk: KoyDoluluk }) {
             </>
           )}
         </section>
+
+        {konumVar && (
+          <section className="konum kap" id="konum" aria-labelledby="konum-b">
+            <h2 id="konum-b">Saha nerede?</h2>
+            {adres && <p className="adres">{adres}</p>}
+            {harita?.gomme && (
+              <div className="harita">
+                <iframe src={harita.gomme} title="Köy Sahası konumu, Google Haritalar" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+              </div>
+            )}
+            {harita && (
+              <div className="dugme">
+                <a className="btn" href={harita.link} target="_blank" rel="noopener noreferrer">Google Haritalar&apos;da aç ↗</a>
+              </div>
+            )}
+          </section>
+        )}
       </main>
       <footer className="koy-alt">
         <strong>Köy Sahası</strong>

@@ -22,6 +22,9 @@ export const VARSAYILAN_AYAR: Record<string, string> = {
   okul_saha_bilgi: "Okul sahası öğrenci e-postasıyla, okulun sisteminden alınır.",
   koy_url: "/koy-sahasi",
   koy_adres: "",
+  // Koy Sahasi konumu (Derin, 2026-11-28): Google Haritalar linki; koordinat cozulurse koy_konum "enlem,boylam" (harita gomulur)
+  koy_harita: "",
+  koy_konum: "",
 };
 
 export async function tohumla(sql: postgres.Sql) {

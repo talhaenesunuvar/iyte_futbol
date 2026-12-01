@@ -28,6 +28,8 @@ export default async function KoyPanel() {
       <div className="y-baslik">
         <h1>Köy Sahası</h1>
         <p className="y-soluk">Önümüzdeki 14 gün. Site herkese 7 gün gösterir; haftada bir randevu (telefon başına) kuralı geçerli.</p>
+        <p className="y-soluk">Siteden alınan her randevu kaydedilir; Excel dökümünde geçmiş, gelecek ve iptal edilenlerin tamamı var.</p>
+        <div className="y-dugmeler"><a className="y-btn" href="/yonetim/koy/excel" download>Tüm randevuları Excel olarak indir</a></div>
       </div>
 
       <section className="y-kart">

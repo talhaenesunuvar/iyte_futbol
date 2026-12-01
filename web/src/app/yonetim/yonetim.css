@@ -40,7 +40,7 @@
   .y-bos { color: #5b5e63; padding: 18px; text-align: center; border: 1px dashed var(--y-cizgi); border-radius: var(--k-m); }
 
   .y-form { display: grid; gap: 12px; }
-  .y-satir { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; }
+  .y-satir { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); align-items: end; }
   .y-form label, .y-satir label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: #3b3e42; }
   .t-yon input:not([type=checkbox]):not([type=radio]), .t-yon select, .t-yon textarea {
     font: 500 15px var(--f-g); color: var(--karbon); padding: 9px 11px; border: 1px solid #C9CBCE; border-radius: var(--k-s); background: #fff; width: 100%; min-width: 0;
@@ -86,8 +86,14 @@
   .y-giris .y-kart { width: min(100%, 380px); justify-items: start; }
   .y-giris .y-form { width: 100%; }
 
+  /* Eleme agaci secenekleri (kura / sabit) Maclar basliginin altinda, tam genislikte */
+  .y-eleme { display: grid; gap: 10px; padding: 12px; border: 1px dashed var(--y-cizgi); border-radius: var(--k-m); }
+
   @media (max-width: 860px) {
-    .y-duzen { grid-template-columns: 1fr; }
+    /* minmax(0, 1fr): "1fr" icerigin en kucuk genisligine (genis tablolar) kadar buyuyup sayfayi ekrandan tasiriyordu;
+       html/body overflow-x: clip oldugu icin sagda kalan dugmelere (or. eleme agaci "Onayla") telefonda ulasilamiyordu
+       (Derin, 28 Kas: "eleme agaci olusturulamiyor"). */
+    .y-duzen { grid-template-columns: minmax(0, 1fr); }
     .y-yan { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; }
     .y-menu { display: flex; flex-wrap: nowrap; overflow-x: auto; width: 100%; order: 3; scrollbar-width: none; }
     .y-menu a { white-space: nowrap; }
@@ -112,3 +118,10 @@
 .t-yon .y-kart-btn{min-height:56px;font-size:18px;border:0}
 .t-yon .y-kart-btn.sari{background:#F2C200;color:#1A1A1A}
 .t-yon .y-kart-btn.kirmizi{background:#C62828;color:#fff}
+
+/* Forma vitrin gorselleri (2026-12-01) */
+.y-galeri{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.y-galeri li{display:grid;gap:6px;align-content:start}
+.y-galeri img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#f3f4f5}
+.y-gorsel-on{max-width:180px;max-height:120px;object-fit:contain;border-radius:10px;background:#f3f4f5;padding:4px}
+.y-gorsel-yukle{margin-bottom:14px}

@@ -2,7 +2,7 @@
 // Yeni sutun gerekirse sona "alter table ... add column if not exists" eklenir.
 // SEMAYI DEGISTIRINCE SEMA_SURUM'U ARTIR: soguk acilista sema yalnizca kayitli surum eskiyse calisir
 // (ALTER TABLE, sutun varken bile tablo kilidi alir; her yeni sunucu orneginde calismasin).
-export const SEMA_SURUM = "6";
+export const SEMA_SURUM = "7";
 export const SEMA = /* sql */ `
 create table if not exists ayar (
   anahtar text primary key,
@@ -191,4 +191,19 @@ alter table koy_randevu add column if not exists ip text not null default '';
 alter table forma_siparis add column if not exists yazi boolean not null default false;
 alter table forma_siparis add column if not exists logo3d boolean not null default false;
 alter table forma_siparis add column if not exists tutar int;
+-- V7 (2026-12-01, Derin 28 Kas): forma rengi (kirmizi | beyaz; eski sipariste bos = kirmizi sayilir)
+alter table forma_siparis add column if not exists renk text not null default '';
+-- Panelden yuklenen gorseller (data URL). tur: forma_galeri (lansman/urun fotograflari) | jogo (is birligi logosu)
+create table if not exists gorsel (
+  id serial primary key,
+  tur text not null,
+  veri text not null,
+  aciklama text not null default '',
+  sira int not null default 0,
+  olusturma timestamptz not null default now()
+);
+create index if not exists gorsel_tur on gorsel (tur, sira, id);
+-- Eleme kurasi (gruplardan sonra 1.ler ile 2.lerin eslesme kurasi): cekim sirasi JSON + zamani
+alter table turnuva add column if not exists eleme_kura text;
+alter table turnuva add column if not exists eleme_kura_zaman timestamptz;
 `;

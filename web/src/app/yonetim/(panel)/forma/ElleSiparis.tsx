@@ -11,6 +11,7 @@ export default function ElleSiparis({ bedenler }: { bedenler: string[] }) {
         <label>Ad Soyad<input name="ad" required /></label>
         <label>Telefon<input name="telefon" type="tel" required /></label>
         <label>Beden<select name="beden" required defaultValue="">{[<option key="" value="" disabled>Seç</option>, ...bedenler.map((b) => <option key={b}>{b}</option>)]}</select></label>
+        <label>Renk<select name="renk" defaultValue="kirmizi"><option value="kirmizi">Kırmızı</option><option value="beyaz">Beyaz</option></select></label>
         <label>Arka isim<input name="arka_isim" maxLength={12} /></label>
         <label>Numara<input name="numara" type="number" min={1} max={99} /></label>
       </div>

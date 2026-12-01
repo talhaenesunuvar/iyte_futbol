@@ -21,18 +21,46 @@
   .adimlar h3{font-family:var(--f-g);font-weight:700;font-size:20px}
   .adimlar p{font-size:16px;opacity:.85}
 
-  /* Siparis duzenleyici (2026-11-27): solda yapiskan onizleme, sagda form */
+  /* Urun sayfasi (2026-12-01, Derin): solda galeri (canli cizim + lansman fotograflari), sagda satin alma kutusu */
+  .fm-urun{padding-top:0}
   .fm-duzen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(18px,4vw,56px);align-items:start}
-  .fm-onizleme{position:sticky;top:calc(var(--nav-h,68px) + 16px);display:grid;gap:14px;justify-items:center}
-  .fm-sahne{width:100%;background:radial-gradient(120% 90% at 50% 20%,#fff 0,var(--acik) 70%);border-radius:var(--k-xl);padding:clamp(18px,4vw,48px);display:grid;place-items:center}
-  .fm-sahne svg{width:min(100%,360px);height:auto;filter:drop-shadow(0 18px 30px var(--golge));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-  .fm-yuz{display:inline-flex;padding:4px;border-radius:999px;background:var(--acik);gap:4px}
-  .fm-yuz button{font:700 14px var(--f-g);padding:8px 18px;border-radius:999px;border:0;background:transparent;color:var(--karbon);cursor:pointer}
-  .fm-yuz button[aria-pressed="true"]{background:var(--karbon);color:#fff}
+  .fm-onizleme{position:sticky;top:calc(var(--nav-h,68px) + 16px);display:grid;gap:12px;min-width:0}
+  .fm-sahne{position:relative;width:100%;aspect-ratio:1/1.08;margin:0;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,#fff 0,var(--acik) 70%);border-radius:var(--k-xl);padding:clamp(18px,4vw,44px);display:grid;place-items:center;transition:background .3s}
+  /* Beyaz forma acik zeminde kaybolmasin */
+  .fm-sahne.koyu{background:radial-gradient(120% 90% at 50% 20%,#4a4d52 0,#1f2023 75%)}
+  .fm-sahne.koyu figcaption{color:#fff}
+  .fm-sahne.foto{padding:0;background:var(--acik)}
+  .fm-sahne svg{width:min(100%,340px);height:auto;max-height:100%;filter:drop-shadow(0 18px 30px var(--golge));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+  .fm-sahne img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .fm-sahne figcaption{position:absolute;left:14px;bottom:10px;font:600 12px var(--f-g);letter-spacing:.04em;opacity:.65}
+  .fm-kucukler{display:flex;gap:8px;overflow-x:auto;padding:3px;scrollbar-width:thin}
+  .fm-kucukler button{flex:none;position:relative;width:72px;height:78px;padding:6px 6px 18px;border-radius:var(--k-m);border:2px solid var(--gri);background:var(--acik);cursor:pointer;display:grid;place-items:center;overflow:hidden;transition:border-color .18s}
+  .fm-kucukler button svg{width:100%;height:100%}
+  .fm-kucukler button span{position:absolute;inset:auto 0 3px 0;text-align:center;font:700 11px var(--f-g);color:var(--karbon)}
+  .fm-kucukler .fm-k-foto{padding:0}
+  .fm-kucukler .fm-k-foto img{width:100%;height:100%;object-fit:cover}
+  .fm-kucukler button[aria-pressed="true"]{border-color:var(--bordo);box-shadow:0 0 0 2px var(--bordo)}
 
-  .fm-form{display:grid;gap:16px}
-  .fm-beden{border:0;padding:0;margin:0;display:grid;gap:8px}
-  .fm-beden legend{font-weight:700;margin-bottom:8px}
+  .fm-kutu{display:grid;gap:12px;min-width:0}
+  .fm-kutu h2{font-style:italic;font-size:clamp(34px,4.4vw,56px)}
+  .fm-jogo{display:inline-flex;align-items:center;gap:10px;justify-self:start;padding:6px 14px 6px 8px;border-radius:999px;background:var(--karbon);color:#fff;font:600 13px var(--f-g);letter-spacing:.06em;text-transform:uppercase}
+  .fm-jogo img{height:26px;width:auto;max-width:90px;object-fit:contain;background:#fff;border-radius:999px;padding:2px 6px}
+  .fm-jogo span{padding-left:6px}
+  .fm-jogo b{font:italic 800 17px/1 var(--f-b);letter-spacing:.04em}
+  .fm-fiyat{font:italic 800 clamp(28px,3.2vw,38px)/1 var(--f-b);color:var(--bordo)}
+  .fm-fiyat small{font:600 15px var(--f-g);font-style:normal;color:var(--karbon);opacity:.7}
+
+  .fm-form{display:grid;gap:16px;max-width:none}
+  .fm-renk,.fm-beden{border:0;padding:0;margin:0;display:grid;gap:8px;min-width:0}
+  .fm-renk legend,.fm-beden legend{font-weight:700;margin-bottom:8px}
+  .fm-renk legend b{color:var(--bordo)}
+  .fm-renk > div{display:flex;flex-wrap:wrap;gap:10px}
+  .fm-renk label{position:relative;cursor:pointer;display:grid;justify-items:center;gap:4px;width:104px;padding:10px 8px 8px;border-radius:var(--k-m);border:2px solid var(--gri);background:var(--acik);transition:border-color .18s,box-shadow .18s}
+  .fm-renk label svg{width:64px;height:auto}
+  .fm-renk label span{font:700 14px var(--f-g)}
+  .fm-renk input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .fm-renk label.secili{border-color:var(--bordo);box-shadow:0 0 0 2px var(--bordo);background:#fff}
+  .fm-renk label:has(input:focus-visible){outline:3px solid var(--karbon);outline-offset:2px}
   .fm-beden > div{display:flex;flex-wrap:wrap;gap:8px}
   .fm-beden label{position:relative;cursor:pointer}
   .fm-beden input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
@@ -47,7 +75,7 @@
   .fm-kart-y{display:grid;gap:2px}
   .fm-kart-y b{font-size:16px}
   .fm-kart-y small{font-size:13px;opacity:.7}
-  .fm-ucret{font:italic 800 20px/1 var(--f-b);color:var(--bordo)}
+  .fm-ucret{font:italic 800 20px/1 var(--f-b);color:var(--bordo);white-space:nowrap}
   .fm-yazi{padding:0 4px}
 
   .fm-hesap{display:grid;gap:6px;margin:0;padding:16px 18px;border-radius:var(--k-m,14px);background:var(--acik)}
@@ -56,6 +84,14 @@
   .fm-hesap .fm-top{padding-top:8px;margin-top:4px;border-top:1.5px solid var(--gri);font-size:18px}
   .fm-hesap .fm-top dd{font:italic 800 26px/1 var(--f-b);color:var(--bordo)}
   .fm-hesap .fm-alt{font-size:14px;opacity:.8}
+
+  /* Lansman fotograflari */
+  .lansman{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+  .lansman li{display:grid;gap:6px}
+  .lansman a{display:block;border-radius:var(--k-l);overflow:hidden;background:var(--acik);aspect-ratio:4/5}
+  .lansman img{width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+  .lansman a:hover img{transform:scale(1.03)}
+  .lansman span{font-size:14px;opacity:.8}
 
   .s-ozet p{font-size:17px}
   .s-ozet a{color:inherit;font-weight:700}
@@ -67,7 +103,12 @@
 
   @media(max-width:820px){
     .fm-duzen{grid-template-columns:1fr}
-    .fm-onizleme{position:static}
-    .fm-sahne svg{width:min(100%,260px)}
+    /* Telefonda forma, yazarken de gorunsun (Derin: "yazarken falan onlar gözüksün"): sahne ustte yapisik kalir,
+       kucuk gorseller normal akar. display:contents ile sahne dogrudan .fm-duzen'in cocugu olur (yapisma alani tum form). */
+    .fm-onizleme{display:contents}
+    .fm-sahne{position:sticky;top:calc(var(--nav-h,68px) + 6px);z-index:5;aspect-ratio:auto;height:min(34svh,300px);padding:12px;box-shadow:0 10px 24px rgba(0,0,0,.12)}
+    .fm-sahne svg{width:auto;height:100%}
+    .fm-sahne figcaption{display:none}
   }
+  @media(prefers-reduced-motion:reduce){.fm-sahne svg,.lansman img{transition:none}}
 }

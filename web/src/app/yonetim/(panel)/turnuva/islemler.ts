@@ -10,6 +10,7 @@ import {
   DURUMLAR, ELEME, ELEME_BOY, GRUP_HARF, MEVKILER, SINIFLAR, elemeEslesme, grupFiksturu, ilerlet, puanDurumu, renkGecerli, skorTazele, turnuvaPanel, yereldenIso,
   type Asama, type Durum,
 } from "@/lib/turnuva";
+import { elemeCiftleri, elemeKuraUret, elemeOynanan, elemeTorbalari, type ElemeKuraAdim } from "@/lib/eleme-kura";
 
 const yol = (id: number) => `/yonetim/turnuva/${id}`;
 // Hata mesaji sayfaya ?hata= ile doner (uretimde atilan hata mesaji gizlenir)
@@ -203,24 +204,58 @@ export async function grupFiksturuAction(f: FormData) {
   bitir(ETIKET.turnuva);
 }
 
-// Eleme agaci: grup siralamasindan ilk tur + bos sonraki turlar. Mevcut eleme maclari silinir.
-export async function elemeOlusturAction(f: FormData) {
+// Eleme agaci ortak hazirlik: turnuva + grup siralamasi. Oynanmis (skoru ya da golu olan) eleme maci varsa
+// yeniden kurmak sonuclari siler; formdaki "onay" kutusu isaretli degilse durur (yanlislikla tiklamaya karsi).
+async function elemeHazirla(f: FormData) {
   await yetkiGerekli();
   const tid = kimlik(f, "turnuva_id");
   const v = await turnuvaPanel(tid);
   if (!v) geri(null, "Turnuva bulunamadı.");
-  const es = elemeEslesme(puanDurumu(v.takimlar, v.maclar));
-  if ("hata" in es) geri(tid, es.hata, "maclar");
-  const sql = await db();
-  await sql`delete from mac where turnuva_id = ${tid} and asama <> 'grup'`;
+  const oynanan = elemeOynanan(v.maclar, v.goller);
+  if (oynanan > 0 && f.get("onay") !== "on") {
+    geri(tid, `${oynanan} eleme maçının sonucu girilmiş. Yeniden kurmak bu sonuçları ve golleri siler; devam etmek için onay kutusunu işaretle.`, "maclar");
+  }
+  return { tid, puan: puanDurumu(v.takimlar, v.maclar) };
+}
+
+// Eleme maclarini yazar: mevcut eleme maclari (ve golleri/kartlari) silinir; ilk tur verilen ciftlerle
+// (sira 1..n, ev - deplasman), sonraki turlar ve yari final varsa 3.luk maci bos kurulur. Tek islemde (yarim agac kalmaz).
+async function elemeYaz(tid: number, asama: Asama, ciftler: [number, number][], kura: ElemeKuraAdim[] | null) {
   const satir: { turnuva_id: number; asama: string; sira: number; ev_id: number | null; dep_id: number | null; saha: string }[] = [];
-  es.ciftler.forEach(([ev, dep], i) => satir.push({ turnuva_id: tid, asama: es.asama, sira: i + 1, ev_id: ev, dep_id: dep, saha: "Kampüs sahası" }));
-  for (const a of ELEME.slice(ELEME.indexOf(es.asama) + 1)) {
+  ciftler.forEach(([ev, dep], i) => satir.push({ turnuva_id: tid, asama, sira: i + 1, ev_id: ev, dep_id: dep, saha: "Kampüs sahası" }));
+  for (const a of ELEME.slice(ELEME.indexOf(asama) + 1)) {
     for (let s = 1; s <= ELEME_BOY[a]; s++) satir.push({ turnuva_id: tid, asama: a, sira: s, ev_id: null, dep_id: null, saha: "Kampüs sahası" });
   }
   // Yari final varsa (ilk tur yari ya da daha erken) bos 3.luk maci; yari finalde kaybedenler buraya iner
-  if (ELEME.indexOf(es.asama) <= ELEME.indexOf("yari")) satir.push({ turnuva_id: tid, asama: "ucuncu", sira: 1, ev_id: null, dep_id: null, saha: "Kampüs sahası" });
-  await sql`insert into mac ${sql(satir, "turnuva_id", "asama", "sira", "ev_id", "dep_id", "saha")}`;
+  if (ELEME.indexOf(asama) <= ELEME.indexOf("yari")) satir.push({ turnuva_id: tid, asama: "ucuncu", sira: 1, ev_id: null, dep_id: null, saha: "Kampüs sahası" });
+  const sql = await db();
+  await sql.begin(async (tx) => {
+    await tx`delete from mac where turnuva_id = ${tid} and asama <> 'grup'`;
+    await tx`insert into mac ${tx(satir, "turnuva_id", "asama", "sira", "ev_id", "dep_id", "saha")}`;
+    // Sabit eslesmede kayitli eleme kurasi silinir (ekran eski cekimi oynatmasin); kurada cekim sirasi yazilir
+    if (kura) await tx`update turnuva set eleme_kura = ${JSON.stringify(kura)}, eleme_kura_zaman = now() where id = ${tid}`;
+    else await tx`update turnuva set eleme_kura = null, eleme_kura_zaman = null where id = ${tid}`;
+  });
+}
+
+// Eleme agaci, SABIT eslesme: grup siralamasindan A1-B2, C1-D2 ... (kurasiz). Mevcut eleme maclari silinir.
+export async function elemeOlusturAction(f: FormData) {
+  const { tid, puan } = await elemeHazirla(f);
+  const es = elemeEslesme(puan);
+  if ("hata" in es) geri(tid, es.hata, "maclar");
+  await elemeYaz(tid, es.asama, es.ciftler, null);
+  bitir(ETIKET.turnuva);
+}
+
+// Eleme agaci, KURA ile (Derin, 27-28 Kas): grup birincileri bir torbada, ikinciler digerinde; her birinci BASKA bir
+// grubun ikincisiyle eslesir. Cekim sirasi turnuva.eleme_kura'ya yazilir; /turnuva/kura/eleme bu sirayi animasyonla
+// oynatir. Kural src/lib/eleme-kura.ts elemeKuraUret ile ayni (ekrandaki deneme kurasi istemcide calisir, kaydedilmez).
+export async function elemeKuraCekAction(f: FormData) {
+  const { tid, puan } = await elemeHazirla(f);
+  const tor = elemeTorbalari(puan);
+  if ("hata" in tor) geri(tid, tor.hata, "maclar");
+  const kura = elemeKuraUret(tor, (n) => randomInt(n));
+  await elemeYaz(tid, tor.asama, elemeCiftleri(kura), kura);
   bitir(ETIKET.turnuva);
 }
 

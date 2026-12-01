@@ -29,4 +29,6 @@
   .koy-kart .git{font-weight:700;margin-top:6px}
   .koy-kart:active{transform:scale(.99)}
   .koy-kart:hover .git{text-decoration:underline}
+  .koy-konum{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px}
+  .koy-konum a{color:var(--bordo);font-weight:700}
 }

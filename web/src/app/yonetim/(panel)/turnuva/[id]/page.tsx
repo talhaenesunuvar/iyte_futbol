@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { yetkiGerekli } from "@/lib/yetki";
 import { waNumara } from "@/lib/islem";
 import {
-  ASAMA_AD, DURUM_AD, GRUP_HARF, MEVKILER, SINIFLAR, SIRALI_ASAMA, basvurular, kazanan, oynandi, oyuncuGizli, puanDurumu, renkGecerli, turnuvaPanel, yerelDeger,
+  ASAMA_AD, DURUM_AD, GRUP_HARF, MEVKILER, SINIFLAR, SIRALI_ASAMA, basvurular, elemeKuraKaydi, kazanan, oynandi, oyuncuGizli, puanDurumu, renkGecerli, tarihYaz, turnuvaPanel, yerelDeger,
   type Gol, type Kart, type Mac, type Oyuncu, type OyuncuGizli, type Takim,
 } from "@/lib/turnuva";
 import TurnuvaFormu from "../TurnuvaFormu";
@@ -12,8 +12,9 @@ import PaylasDugmesi from "@/app/turnuva/PaylasDugmesi";
 import {
   basvuruOnaylaAction, basvuruReddetAction, elemeOlusturAction, golEkleAction, golSilAction, grupFiksturuAction,
   kadroTopluAction, kartEkleAction, kartSilAction, kuraCekAction, macKaydetAction, oyuncuEkleAction, oyuncuGuncelleAction, oyuncuSilAction,
-  takimEkleAction, takimGuncelleAction, takimSilAction, turnuvaSilAction,
+  takimEkleAction, takimGuncelleAction, takimSilAction, turnuvaSilAction, elemeKuraCekAction,
 } from "../islemler";
+import { elemeOynanan, elemeTorbalari } from "@/lib/eleme-kura";
 
 export const metadata = { title: "Turnuva yönet" };
 
@@ -37,6 +38,12 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
   const asamalar = SIRALI_ASAMA.filter((a) => maclar.some((m) => m.asama === a));
   const G = Math.max(1, Math.round(t.kontenjan / 4));
   const T = t.id;
+  // Eleme agaci on kosullari tiklamadan once gorunsun (eskiden yalniz Onayla'dan sonra ?hata= ile donuyordu)
+  const elemeTor = elemeTorbalari(puan);
+  const elemeHata = "hata" in elemeTor ? elemeTor.hata : null;
+  const grupEksik = grupMac.filter((m) => !oynandi(m)).length;
+  const elemeOynananSay = elemeOynanan(maclar, goller);
+  const elemeKura = await elemeKuraKaydi(T);
 
   return (
     <>
@@ -179,15 +186,38 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
                 <button className={grupMac.length ? "y-btn tehlike" : "y-btn"} type="submit">Onayla</button>
               </form>
             </details>
-            <details className="y-ac">
-              <summary>{elemeMac.length ? "Eleme ağacını yeniden oluştur" : "Eleme ağacını oluştur"}</summary>
-              <form action={elemeOlusturAction} className="y-dugmeler" style={{ marginTop: 8 }}>
-                <input type="hidden" name="turnuva_id" value={T} />
-                <span className="y-soluk">Grup sıralamasından (A1–B2, C1–D2 …). {elemeMac.length ? "Mevcut eleme maçları silinir." : ""}</span>
-                <button className={elemeMac.length ? "y-btn tehlike" : "y-btn"} type="submit">Onayla</button>
-              </form>
-            </details>
           </div>
+        </div>
+        {/* ELEME AGACI: iki ayri yol. (1) Kura: 1.ler ile baska grubun 2.leri rastgele eslesir, cekim canli ekranda oynatilir.
+            (2) Sabit: A1-B2, C1-D2 ... Ikisi de mevcut eleme maclarini silip agaci bastan kurar. */}
+        <div className="y-eleme">
+          <details className="y-ac" id="eleme-kura">
+            <summary>Eleme kurası çek <span className="y-soluk">(1.ler – başka grubun 2.leri, kura ile)</span></summary>
+            <form action={elemeKuraCekAction} className="y-form" style={{ marginTop: 8 }}>
+              <input type="hidden" name="turnuva_id" value={T} />
+              <span className="y-soluk">
+                Grup birincileri bir torbaya, ikincileri diğerine konur; her birinci <strong>başka bir grubun</strong> ikincisiyle rastgele eşleşir.
+                Eşleşmeler eleme ağacının ilk turu olur, çekim sırası canlı eleme kurası ekranında oynatılır.
+                {elemeKura.zaman && <> Son eleme kurası: {tarihYaz(elemeKura.zaman)}.</>}
+              </span>
+              <ElemeUyari hata={elemeHata} grupEksik={grupEksik} grupMacYok={grupMac.length === 0} elemeMac={elemeMac.length} oynanan={elemeOynananSay} />
+              <div className="y-dugmeler">
+                <button className={elemeMac.length ? "y-btn tehlike" : "y-btn"} type="submit" disabled={!!elemeHata}>{elemeMac.length ? "Eleme kurasını yeniden çek" : "Eleme kurasını çek"}</button>
+                <Link className="y-btn ikincil" href={`/turnuva/kura/eleme?t=${T}`} target="_blank" rel="noopener">Canlı eleme kurası ekranını aç ↗</Link>
+              </div>
+            </form>
+          </details>
+          <details className="y-ac">
+            <summary>Sabit eşleşmeyle oluştur <span className="y-soluk">(sıralamadan otomatik: A1–B2, C1–D2 …, kurasız)</span></summary>
+            <form action={elemeOlusturAction} className="y-form" style={{ marginTop: 8 }}>
+              <input type="hidden" name="turnuva_id" value={T} />
+              <span className="y-soluk">Kura çekilmez; eşleşme grup sırasına göre sabittir. Kayıtlı eleme kurası varsa silinir.</span>
+              <ElemeUyari hata={elemeHata} grupEksik={grupEksik} grupMacYok={grupMac.length === 0} elemeMac={elemeMac.length} oynanan={elemeOynananSay} />
+              <div className="y-dugmeler">
+                <button className={elemeMac.length ? "y-btn tehlike" : "y-btn"} type="submit" disabled={!!elemeHata}>{elemeMac.length ? "Sabit eşleşmeyle yeniden oluştur" : "Sabit eşleşmeyle oluştur"}</button>
+              </div>
+            </form>
+          </details>
         </div>
         {puan.size > 0 && (
           <details className="y-ac">
@@ -228,6 +258,25 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
   );
 }
 
+// Eleme agaci formlarinin uyarilari: on kosul hatasi (dugme kapali), eksik grup maclari, silinecek maclar,
+// oynanmis eleme maci varsa zorunlu onay kutusu (sunucu da "onay" olmadan reddeder).
+function ElemeUyari({ hata, grupEksik, grupMacYok, elemeMac, oynanan }: { hata: string | null; grupEksik: number; grupMacYok: boolean; elemeMac: number; oynanan: number }) {
+  if (hata) return <p className="y-hata" role="alert">{hata} Takımların grubunu Takımlar bölümünden düzelt.</p>;
+  return (
+    <>
+      {/* Denetim 2026-12-01: fikstur yokken kura uyarisiz cekiliyor, birinci/ikinci alfabetik seciliyordu */}
+      {grupMacYok && <span className="y-hata">⚠ Grup fikstürü oluşturulmamış: hiç grup maçı yok, sıralama puana göre değil ada göre çıkar. Önce grup maçlarını oluşturup oyna.</span>}
+      {grupEksik > 0 && <span className="y-soluk">⚠ {grupEksik} grup maçı henüz oynanmadı; sıralama bugünkü puan durumuna göre alınır.</span>}
+      {elemeMac > 0 && oynanan === 0 && <span className="y-soluk">Mevcut {elemeMac} eleme maçı silinip yeniden kurulur.</span>}
+      {oynanan > 0 && (
+        <label className="y-onay y-hata">
+          <input type="checkbox" name="onay" required /> {oynanan} eleme maçının sonucu girilmiş; bu sonuçların ve gollerin silineceğini anlıyorum.
+        </label>
+      )}
+    </>
+  );
+}
+
 function GrupSec({ ad, deger, G, form }: { ad: string; deger: string | null; G: number; form?: string }) {
   return (
     <select name={ad} defaultValue={deger ?? ""} form={form} aria-label="Grup">
@@ -252,7 +301,7 @@ function MacKarti({ m, T, takimlar, oyuncular, goller, kartlar }: { m: Mac; T: n
             <label>Deplasman<TakimSec ad="dep_id" deger={m.dep_id} takimlar={takimlar} /></label>
           </>
         ) : (
-          <div style={{ alignSelf: "center", gridColumn: "span 2" }}>
+          <div style={{ alignSelf: "center", gridColumn: "1 / -1" }}>
             <span className="y-rozet gri">{m.grup}</span> <strong style={{ color: k === m.ev_id && k ? "var(--bordo)" : undefined }}>{ad(m.ev_id)}</strong>
             <span className="y-soluk"> – </span><strong style={{ color: k === m.dep_id && k ? "var(--bordo)" : undefined }}>{ad(m.dep_id)}</strong>
           </div>

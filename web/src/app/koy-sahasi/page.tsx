@@ -3,6 +3,8 @@ import "./koy-sahasi.css";
 import KoySahasi from "./KoySahasi";
 import { koyDoluluk } from "@/lib/koy-veri";
 import { OG_BASE } from "@/lib/site";
+import { ayarlar } from "@/lib/ayar";
+import { haritaBilgi } from "@/lib/harita";
 
 const ACIKLAMA = "Köy Sahası ücretsiz halı saha randevusu. Her gün 17.00–03.00 arası saat başı; gününü ve saatini seç, randevunu al.";
 
@@ -17,5 +19,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  return <KoySahasi doluluk={await koyDoluluk()} />;
+  const [doluluk, a] = await Promise.all([koyDoluluk(), ayarlar()]);
+  return <KoySahasi doluluk={doluluk} adres={a.koy_adres} harita={haritaBilgi(a.koy_harita, a.koy_konum)} />;
 }

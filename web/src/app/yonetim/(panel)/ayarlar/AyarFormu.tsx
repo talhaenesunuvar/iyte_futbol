@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import type { Ayarlar } from "@/lib/ayar";
 import { ayarKaydet, type AyarSonuc } from "./islemler";
 
 export default function AyarFormu({ a }: { a: Ayarlar }) {
   const [d, gonder, bekliyor] = useActionState<AyarSonuc, FormData>(ayarKaydet, {});
   return (
-    <form action={gonder} className="y-form">
+    // Hata donunce yazilanlar kaybolmasin diye form sifirlamasi engellenir (action yerine elle gonderim)
+    <form action={gonder} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => gonder(f)); }} className="y-form">
       <section className="y-kart">
         <h2>Forma ön siparişi</h2>
         <div className="y-satir">
@@ -41,6 +42,8 @@ export default function AyarFormu({ a }: { a: Ayarlar }) {
         <label>Okul sahası açıklaması<textarea name="okul_saha_bilgi" rows={2} defaultValue={a.okul_saha_bilgi} /></label>
         <label>Köy Sahası adresi (link)<input name="koy_url" defaultValue={a.koy_url} placeholder="/koy-sahasi ya da https://koy.iytefutbol.com" /></label>
         <label>Köy Sahası açık adresi<input name="koy_adres" defaultValue={a.koy_adres} /></label>
+        <label>Köy Sahası konumu (Google Haritalar linki)<input name="koy_harita" defaultValue={a.koy_harita} placeholder="https://maps.app.goo.gl/... ya da 38.3231, 26.6402" /></label>
+        <p className="y-soluk">Google Haritalar&apos;da sahayı aç → Paylaş → Bağlantıyı kopyala, buraya yapıştır. Köy Sahası sayfasında harita ve &quot;Google Haritalar&apos;da aç&quot; düğmesi çıkar.{a.koy_harita && (a.koy_konum ? ` Konum bulundu: ${a.koy_konum}.` : " Linkten koordinat çıkarılamadı: sayfada harita yerine yalnız düğme görünür (koordinatı \"enlem, boylam\" olarak da yazabilirsin).")}</p>
       </section>
 
       <div className="y-dugmeler">
