@@ -35,17 +35,7 @@ export default async function Page() {
     <div className="s-sayfa t-forma">
       <UstMenu />
       <main>
-        <section className="s-giris kap">
-          <p className="s-etiket">Forma lansmanı · JOGO iş birliğiyle</p>
-          <h1>Forma</h1>
-          <p className="s-soz">Topluluğun forması geldi. Tek tek değil, parti parti üretiliyor: {v.hedef} kişi olunca sipariş veriliyor.</p>
-          <div className="s-dugme">
-            <a className="btn" href="#siparis">Sipariş ver</a>
-            <span className="fiyat">{TL(v.fiyat)} <small>· kapora {TL(v.kapora)} · kırmızı ve beyaz</small></span>
-          </div>
-        </section>
-
-        <FormaIstemci bedenler={v.bedenler} fiyat={v.fiyat} kapora={v.kapora} yaziUcret={v.yaziUcret} logo3dUcret={v.logo3dUcret} gorseller={v.gorseller} jogo={v.jogo} />
+        <FormaIstemci hedef={v.hedef} bedenler={v.bedenler} fiyat={v.fiyat} kapora={v.kapora} yaziUcret={v.yaziUcret} logo3dUcret={v.logo3dUcret} gorseller={v.gorseller} jogo={v.jogo} />
 
         {v.gorseller.length > 0 && (
           <section className="s-bolum kap" id="lansman" aria-labelledby="lansman-b">

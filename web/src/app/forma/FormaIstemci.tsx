@@ -1,68 +1,92 @@
 "use client";
 
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from "react";
 import { EPOSTA, ILETISIM } from "@/lib/ortak";
 import { ARKA_UST, FORMA_RENKLER, FORMA_RENK_SIRA, gorselYolu, type FormaRenk, type VitrinGorsel } from "@/lib/forma-ortak";
 import { siparisAction, type SiparisSonuc } from "./islemler";
 import BotTuzagi from "@/components/BotTuzagi";
+import { Chakra_Petch } from "next/font/google";
 
-const GOVDE = "M62 14 L84 6 Q100 20 116 6 L138 14 L188 44 L170 84 L150 74 L150 208 Q100 216 50 208 L50 74 L30 84 L12 44 Z";
+// Numara: gercek formadaki koseli (pahli) kolej rakamlarina en yakin acik font (denetim 2026-12-02: Barlow yuvarlak kaliyordu)
+const numaraFont = Chakra_Petch({ weight: "700", subsets: ["latin"], variable: "--font-numara", preload: false });
+const NUMARA = { fontFamily: "var(--font-numara), var(--font-barlow-c), sans-serif" } as const;
+
 const TL = (n: number) => `${n.toLocaleString("tr-TR")} TL`;
 const YAZI = { fontFamily: "var(--font-barlow-c), sans-serif" } as const;
 
-// Forma cizimi. On yuz: rozet (3D logo seciliyse kabartmali buyuk rozet). Arka yuz: ustte sabit IZTECH,
-// altinda isim, onun altinda numara (Derin, 2026-11-28). Renk secimine gore govde ve baski rengi degisir.
-// kimlik: ayni sayfada birden cok cizim oldugu icin filtre id'si benzersiz olmali.
-type CizimOzellik = { yuz: "on" | "arka"; renk: FormaRenk; isim: string; numara: string; yazi: boolean; logo3d: boolean; kimlik: string; kucuk?: boolean };
-function Forma({ yuz, renk, isim, numara, yazi, logo3d, kimlik, kucuk }: CizimOzellik) {
+// Gercek forma fotograflari (Derin'in iyte1/iyte2.png'si, 2026-11-27; public/img/forma). Arka yuzde "bos" surumde
+// fotograftaki 10 numara silinmistir; isim/numara yazilinca bunun ustune ayni duzende basilir.
+// Duzen gercek formadaki gibi: IYTE-1992, IZTECH, numara, altinda isim (Derin, 2026-12-01: "isim formanin altinda olacak").
+const FOTO = (renk: FormaRenk, ne: "arka" | "arka-bos" | "on" | "takim") => `/img/forma/${renk}-${ne}.webp`;
+const ORAN = { arka: "900 / 1531", on: "720 / 1051", takim: "4 / 3" } as const;
+
+// Arka yuz: viewBox fotografin 900 px genislikteki olcusu. Numara kutusu x 272-692, y 432-840; isim numaranin altinda.
+// kucuk: galerideki kucuk gorsel (ekran okuyucuya kapali, dugmenin kendi etiketi var)
+function Arka({ renk, isim, numara, yazi, kucuk }: { renk: FormaRenk; isim: string; numara: string; yazi: boolean; kucuk?: boolean }) {
   const r = FORMA_RENKLER[renk];
-  const ornek = !isim && !numara;
-  const etiket = yuz === "on"
-    ? `${r.ad} formanın önü${logo3d ? ", 3D logo" : ""}`
-    : yazi ? `${r.ad} formanın arkası: ${ARKA_UST}, ${isim || "isim"} ${numara || ""}` : `${r.ad} formanın arkası: ${ARKA_UST}, isimsiz`;
+  const ornek = yazi && !isim && !numara; // yazi secili ama bos: fotograftaki ornek 10 gorunur
+  const bos = !ornek;
+  const ic = r.yazi; // numara ve isim dolgusu (kirmizida beyaz, beyazda bordo)
+  const cizgi = r.govde; // numaradaki ince ic kontur, govde renginde
+  const etiket = !yazi ? `${r.ad} formanın arkası: ${ARKA_UST}, isimsiz` : ornek ? `${r.ad} formanın arkası: ${ARKA_UST}, örnek 10 numara` : `${r.ad} formanın arkası: ${ARKA_UST}${numara ? `, ${numara} numara` : ""}${isim ? `, ${isim}` : ""}`;
+  // Iki hane: rakamlar arasi bosluk (letterSpacing) korunarak kutuya sigdirilir; dis konturlar birbirine degmez.
+  // letterSpacing son rakamin sagina da bosluk ekler; x 482 + 35 ile murekkepli alan IZTECH ile ayni eksende kalir.
+  const genislik = numara.length > 1 ? 450 : 210;
   return (
-    <svg viewBox="0 0 200 222" role="img" aria-label={etiket} aria-hidden={kucuk || undefined}>
-      {!kucuk && (
-        <defs>
-          <filter id={`${kimlik}-kabart`} x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="1.6" stdDeviation="1.2" floodColor="#000" floodOpacity=".55" />
-            <feDropShadow dx="0" dy="-.8" stdDeviation=".5" floodColor="#fff" floodOpacity=".45" />
-          </filter>
-        </defs>
-      )}
-      <path d={GOVDE} fill={r.govde} stroke={r.cizgi} strokeWidth="2" strokeLinejoin="round" />
-      <path d="M150 74 L150 208 M50 74 L50 208" stroke={r.serit} strokeWidth="5" opacity=".55" />
-      <path d="M12 44 L30 84 M188 44 L170 84" stroke={r.yaka} strokeWidth="4" />
-      {yuz === "on" ? (
-        <>
-          <path d="M84 6 Q100 30 116 6" fill="none" stroke={r.yaka} strokeWidth="5" strokeLinecap="round" />
-          {logo3d && !kucuk
-            ? <image href="/img/logo-rozet.webp" x="106" y="40" width="38" height="38" filter={`url(#${kimlik}-kabart)`} />
-            : <image href="/img/logo-rozet.webp" x="112" y="46" width="28" height="28" />}
-          <text x="100" y="140" textAnchor="middle" fill={r.yazi} style={YAZI} fontStyle="italic" fontWeight="800" fontSize="19" letterSpacing="0.5">İYTE FUTBOL</text>
-        </>
-      ) : (
-        <>
-          <path d="M84 6 Q100 14 116 6" fill="none" stroke={r.yaka} strokeWidth="5" strokeLinecap="round" />
-          <text x="100" y="50" textAnchor="middle" fill={r.yazi} style={YAZI} fontWeight="800" fontSize="15" letterSpacing="3">{ARKA_UST}</text>
-          {yazi && (
-            <>
-              {/* Ikisi de bosken soluk ornek; biri yazildiysa yalniz yazilan gorunur (sipariste de yalniz o basilir) */}
-              <text x="100" y="74" textAnchor="middle" fill={r.yazi} style={YAZI} fontWeight="800" fontSize={isim.length > 9 ? 15 : 19} letterSpacing="1.5" opacity={ornek ? 0.4 : 1}>{ornek ? "İSMİN" : isim}</text>
-              <text x="100" y="152" textAnchor="middle" fill={r.yazi} style={YAZI} fontWeight="800" fontSize="74" opacity={ornek ? 0.4 : 1}>{ornek ? "10" : numara}</text>
-            </>
+    <div className="fm-foto" style={{ aspectRatio: ORAN.arka }} role={kucuk ? undefined : "img"} aria-label={kucuk ? undefined : etiket} aria-hidden={kucuk || undefined}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={FOTO(renk, bos ? "arka-bos" : "arka")} alt="" />
+      {/* Numarasiz surum onceden yuklenir: ilk harf yazilinca bir an 10'lu fotografin ustunde isim gorunmesin */}
+      {!kucuk && !bos && <link rel="preload" as="image" href={FOTO(renk, "arka-bos")} />}
+      {yazi && bos && (
+        <svg viewBox="0 0 900 1531" aria-hidden>
+          {numara && (
+            <g style={NUMARA} fontWeight="700" fontSize="560" textAnchor="middle" letterSpacing="70">
+              {[{ s: ic, w: 30 }, { s: cizgi, w: 12 }, { s: "none", w: 0 }].map((k, i) => (
+                <text key={i} x="517" y="836" fill={ic} stroke={k.s} strokeWidth={k.w} strokeLinejoin="miter" textLength={genislik} lengthAdjust="spacingAndGlyphs">{numara}</text>
+              ))}
+            </g>
           )}
-        </>
+          {isim && (
+            // Numara yoksa isim numaranin yerinde durur (bosluk kalmasin)
+            <text x="482" y={numara ? 962 : 700} textAnchor="middle" fill={ic} style={YAZI} fontWeight="700" fontSize="112" textLength={Math.min(isim.length * 37, 470)} lengthAdjust="spacingAndGlyphs">{isim}</text>
+          )}
+        </svg>
       )}
+    </div>
+  );
+}
+
+function Foto({ src, oran, alt, children }: { src: string; oran: string; alt: string; children?: ReactNode }) {
+  return (
+    <div className="fm-foto" style={{ aspectRatio: oran }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} />
+      {children}
+    </div>
+  );
+}
+
+// On yuzde 3D logo secilince gogusteki rozetin yeri isaretlenir (viewBox: on fotografin 900 px olcusu, rozet ~ (442, 490))
+function Logo3d() {
+  return (
+    <svg viewBox="0 0 900 1314" aria-hidden className="fm-3d">
+      <circle cx="442" cy="490" r="112" fill="none" stroke="#fff" strokeWidth="10" strokeDasharray="22 14" opacity=".95" />
+      <circle cx="442" cy="490" r="112" fill="none" stroke="var(--bordo)" strokeWidth="4" strokeDasharray="22 14" />
+      <g transform="translate(442 722)">
+        <rect x="-190" y="-38" width="380" height="76" rx="38" fill="#1a1a1a" />
+        <text y="15" textAnchor="middle" fill="#fff" style={YAZI} fontWeight="800" fontSize="44" letterSpacing="2">3D KABARTMALI ROZET</text>
+      </g>
     </svg>
   );
 }
 
-type Props = { bedenler: string[]; fiyat: number; kapora: number; yaziUcret: number; logo3dUcret: number; gorseller: VitrinGorsel[]; jogo: VitrinGorsel | null };
-// Galeride gosterilen: canli cizim (on/arka) ya da panelden yuklenen bir fotograf (id)
-type Gorunum = "on" | "arka" | number;
+type Props = { hedef: number; bedenler: string[]; fiyat: number; kapora: number; yaziUcret: number; logo3dUcret: number; gorseller: VitrinGorsel[]; jogo: VitrinGorsel | null };
+// Galeride gosterilen: secili rengin gercek fotograflari (arka, on, takim) ya da panelden yuklenen bir fotograf (id)
+type Gorunum = "arka" | "on" | "takim" | number;
+const GORUNUM_AD = { arka: "Arka", on: "Ön", takim: "Takım" } as const;
 
-export default function FormaIstemci({ bedenler, fiyat, kapora, yaziUcret, logo3dUcret, gorseller, jogo }: Props) {
+export default function FormaIstemci({ hedef, bedenler, fiyat, kapora, yaziUcret, logo3dUcret, gorseller, jogo }: Props) {
   const [durum, gonder, bekliyor] = useActionState<SiparisSonuc, FormData>(siparisAction, {});
   const [renk, setRenk] = useState<FormaRenk>("kirmizi");
   const [isim, setIsim] = useState("");
@@ -70,14 +94,12 @@ export default function FormaIstemci({ bedenler, fiyat, kapora, yaziUcret, logo3
   const [beden, setBeden] = useState("");
   const [yazi, setYazi] = useState(true);
   const [logo3d, setLogo3d] = useState(false);
-  // Fotograf varsa urun sayfasi gibi ilk fotografla acilir; yoksa canli cizimle
-  const [gorunum, setGorunum] = useState<Gorunum>(gorseller[0]?.id ?? "arka");
+  // Gercek formanin arka fotografiyla acilir (Derin: "benim attigim png halinde")
+  const [gorunum, setGorunum] = useState<Gorunum>("arka");
   const [kopya, setKopya] = useState("");
   const arka = isim.toLocaleUpperCase("tr").replace(/[^A-ZÇĞİÖŞÜ .'-]/g, "").slice(0, 12);
   const toplam = fiyat + (yazi ? yaziUcret : 0) + (logo3d ? logo3dUcret : 0);
   const foto = typeof gorunum === "number" ? gorseller.find((g) => g.id === gorunum) : undefined;
-  const yuz: "on" | "arka" = gorunum === "on" ? "on" : "arka";
-  const cizim = { renk, isim: arka, numara, yazi, logo3d };
 
   // React, action bitince formu sifirlar: sunucu hata donerse kontrollu radyo/onay kutulari DOM'da varsayilana doner
   // ama ekranda eski secim gorunur (denetim 2026-12-01: beyaz secilip kirmizi kaydedildi). Bu yuzden gonderimi
@@ -93,25 +115,32 @@ export default function FormaIstemci({ bedenler, fiyat, kapora, yaziUcret, logo3
   };
 
   return (
-    <section className="s-bolum kap fm-urun" id="siparis" aria-labelledby="siparis-b">
+    <section className={`s-bolum kap fm-urun ${numaraFont.variable}`} id="siparis" aria-labelledby="siparis-b">
       <div className="fm-duzen">
         <div className="fm-onizleme">
-          <figure className={`fm-sahne${foto ? " foto" : ""}${!foto && renk === "beyaz" ? " koyu" : ""}`}>
+          <figure className={`fm-sahne${foto ? " foto" : ""}`}>
             {foto ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={gorselYolu(foto)} alt={foto.aciklama || "Forma lansman fotoğrafı"} />
+              <img className="fm-yuklu" src={gorselYolu(foto)} alt={foto.aciklama || "Forma lansman fotoğrafı"} />
+            ) : gorunum === "arka" ? (
+              <Arka renk={renk} isim={arka} numara={numara} yazi={yazi} />
+            ) : gorunum === "on" ? (
+              <Foto src={FOTO(renk, "on")} oran={ORAN.on} alt={`${FORMA_RENKLER[renk].ad} formanın önü${logo3d ? ", göğüste 3D kabartmalı rozet" : ""}`}>{logo3d && <Logo3d />}</Foto>
             ) : (
-              <Forma yuz={yuz} {...cizim} kimlik="fm-buyuk" />
+              <Foto src={FOTO(renk, "takim")} oran={ORAN.takim} alt={`${FORMA_RENKLER[renk].ad} takım: forma, şort ve tozluk`} />
             )}
-            {!foto && <figcaption>Önizleme: {FORMA_RENKLER[renk].ad} forma, {yuz === "on" ? "ön" : "arka"} yüz</figcaption>}
+            {!foto && <figcaption>{FORMA_RENKLER[renk].ad} forma · {GORUNUM_AD[gorunum as keyof typeof GORUNUM_AD].toLocaleLowerCase("tr")}{gorunum === "arka" && yazi && (arka || numara) ? " · senin baskınla" : ""}</figcaption>}
           </figure>
           <div className="fm-kucukler" role="group" aria-label="Görseller">
-            <button type="button" aria-pressed={gorunum === "on"} aria-label="Önizleme: ön yüz" onClick={() => setGorunum("on")}>
-              <Forma yuz="on" {...cizim} kimlik="fm-k-on" kucuk /><span>Ön</span>
-            </button>
-            <button type="button" aria-pressed={gorunum === "arka"} aria-label="Önizleme: arka yüz" onClick={() => setGorunum("arka")}>
-              <Forma yuz="arka" {...cizim} kimlik="fm-k-arka" kucuk /><span>Arka</span>
-            </button>
+            {(["arka", "on", "takim"] as const).map((g) => (
+              <button key={g} type="button" className="fm-k-foto" aria-pressed={gorunum === g} aria-label={`${FORMA_RENKLER[renk].ad} forma: ${GORUNUM_AD[g].toLocaleLowerCase("tr")}`} onClick={() => setGorunum(g)}>
+                {g === "arka"
+                  ? <Arka renk={renk} isim={arka} numara={numara} yazi={yazi} kucuk />
+                  // eslint-disable-next-line @next/next/no-img-element
+                  : <img src={FOTO(renk, g)} alt="" loading="lazy" />}
+                <span>{GORUNUM_AD[g]}</span>
+              </button>
+            ))}
             {gorseller.map((g, i) => (
               <button key={g.id} type="button" className="fm-k-foto" aria-pressed={gorunum === g.id} aria-label={g.aciklama || `Fotoğraf ${i + 1}`} onClick={() => setGorunum(g.id)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -127,8 +156,9 @@ export default function FormaIstemci({ bedenler, fiyat, kapora, yaziUcret, logo3
             {jogo && <img src={gorselYolu(jogo)} alt="JOGO" />}
             <span><b>JOGO</b> iş birliğiyle</span>
           </p>
-          <h2 id="siparis-b">İYTE Futbol Forması</h2>
+          <h1 id="siparis-b">İYTE Futbol Forması</h1>
           <p className="fm-fiyat">{TL(fiyat)} <small>· kapora {TL(kapora)}</small></p>
+          <p className="fm-ozet">Topluluğun forması geldi. Tek tek değil, parti parti üretiliyor: {hedef} kişi olunca sipariş veriliyor.</p>
 
           {durum.tamam ? (
             <div className="s-ozet fm-sonuc" role="status">
@@ -155,8 +185,9 @@ export default function FormaIstemci({ bedenler, fiyat, kapora, yaziUcret, logo3
                 <div>
                   {FORMA_RENK_SIRA.map((k) => (
                     <label key={k} className={renk === k ? "secili" : ""}>
-                      <input type="radio" name="renk" value={k} checked={renk === k} onChange={() => { setRenk(k); if (typeof gorunum === "number") setGorunum("on"); }} />
-                      <Forma yuz="on" renk={k} isim="" numara="" yazi={false} logo3d={false} kimlik={`fm-r-${k}`} kucuk />
+                      <input type="radio" name="renk" value={k} checked={renk === k} onChange={() => { setRenk(k); if (typeof gorunum === "number") setGorunum("arka"); }} />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/img/forma/${k}-on-k.webp`} alt="" width={64} height={93} />
                       <span>{FORMA_RENKLER[k].ad}</span>
                     </label>
                   ))}
@@ -178,17 +209,17 @@ export default function FormaIstemci({ bedenler, fiyat, kapora, yaziUcret, logo3
               <div className="fm-secenek">
                 <label className={"fm-kart" + (yazi ? " acik" : "")}>
                   <input type="checkbox" name="yazi" checked={yazi} onChange={(e) => { setYazi(e.target.checked); setGorunum("arka"); }} />
-                  <span className="fm-kart-y"><b>Arkaya isim ve numara</b><small>{ARKA_UST} yazısının altına ismin, onun altına numaran basılır</small></span>
+                  <span className="fm-kart-y"><b>Arkaya isim ve numara</b><small>{ARKA_UST} yazısının altına numaran, onun altına ismin basılır</small></span>
                   <span className="fm-ucret">+{TL(yaziUcret)}</span>
                 </label>
                 {yazi && (
                   <div className="s-yan fm-yazi">
                     <label>İsim (en çok 12 harf)<input name="arka_isim" value={arka} onChange={(e) => { setIsim(e.target.value); setGorunum("arka"); }} onFocus={() => setGorunum("arka")} maxLength={12} autoCapitalize="characters" /></label>
-                    <label>Numara<input name="numara" type="number" min={1} max={99} inputMode="numeric" value={numara} onChange={(e) => { setNumara(e.target.value.slice(0, 2)); setGorunum("arka"); }} onFocus={() => setGorunum("arka")} /></label>
+                    <label>Numara<input name="numara" type="number" min={1} max={99} inputMode="numeric" value={numara} onChange={(e) => { setNumara(e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 2)); setGorunum("arka"); }} onFocus={() => setGorunum("arka")} /></label>
                   </div>
                 )}
                 <label className={"fm-kart" + (logo3d ? " acik" : "")}>
-                  <input type="checkbox" name="logo3d" checked={logo3d} onChange={(e) => { setLogo3d(e.target.checked); setGorunum("on"); }} />
+                  <input type="checkbox" name="logo3d" checked={logo3d} onChange={(e) => { setLogo3d(e.target.checked); if (e.target.checked) setGorunum("on"); }} />
                   <span className="fm-kart-y"><b>3D logo</b><small>Göğüste kabartmalı rozet</small></span>
                   <span className="fm-ucret">+{TL(logo3dUcret)}</span>
                 </label>

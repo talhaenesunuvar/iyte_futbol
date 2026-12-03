@@ -32,7 +32,7 @@ export async function siparisAction(_: SiparisSonuc, f: FormData): Promise<Sipar
   if (yazi && !arka && numara === null) return { hata: "Arkaya yazılacak ismi ya da numarayı yaz (istemiyorsan seçeneği kapat)." };
   const { kod, tutar } = await siparisEkle({ ad, telefon: telefonNormal(tel), beden, renk, arka_isim: arka, numara, yazi, logo3d });
   bitir(ETIKET.forma);
-  const baski = yazi ? `arkada ${[ARKA_UST, arka, numara ?? ""].filter((x) => x !== "").join(" / ")}` : `arkada yalnız ${ARKA_UST}`;
+  const baski = yazi ? `arkada ${[ARKA_UST, numara ?? "", arka].filter((x) => x !== "").join(" / ")}` : `arkada yalnız ${ARKA_UST}`;
   const ozet = `${renkAdi(renk)} forma, ${beden} beden, ${baski}${logo3d ? ", 3D logo" : ""}.`;
   return { tamam: true, kod, kapora, tutar, iban: a.iban, alici: a.iban_alici, ozet };
 }

@@ -22,27 +22,30 @@
   .adimlar p{font-size:16px;opacity:.85}
 
   /* Urun sayfasi (2026-12-01, Derin): solda galeri (canli cizim + lansman fotograflari), sagda satin alma kutusu */
-  .fm-urun{padding-top:0}
+  /* Forma sayfanin en ustunde (Derin, 2026-12-01: "sayfanin ust kisminda gozuksun") */
+  .fm-urun{padding-top:clamp(18px,3vw,32px)}
+  .fm-kutu h1{font-style:italic;font-size:clamp(34px,4.4vw,56px)}
+  .fm-ozet{font-size:16px;opacity:.85;max-width:52ch}
   .fm-duzen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(18px,4vw,56px);align-items:start}
   .fm-onizleme{position:sticky;top:calc(var(--nav-h,68px) + 16px);display:grid;gap:12px;min-width:0}
-  .fm-sahne{position:relative;width:100%;aspect-ratio:1/1.08;margin:0;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,#fff 0,var(--acik) 70%);border-radius:var(--k-xl);padding:clamp(18px,4vw,44px);display:grid;place-items:center;transition:background .3s}
-  /* Beyaz forma acik zeminde kaybolmasin */
-  .fm-sahne.koyu{background:radial-gradient(120% 90% at 50% 20%,#4a4d52 0,#1f2023 75%)}
-  .fm-sahne.koyu figcaption{color:#fff}
+  .fm-sahne{position:relative;width:100%;aspect-ratio:1/1.08;margin:0;overflow:hidden;background:radial-gradient(120% 90% at 50% 18%,#fff 0,var(--acik) 72%);border-radius:var(--k-xl);padding:clamp(14px,3vw,34px);display:grid;place-items:center}
   .fm-sahne.foto{padding:0;background:var(--acik)}
-  .fm-sahne svg{width:min(100%,340px);height:auto;max-height:100%;filter:drop-shadow(0 18px 30px var(--golge));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-  .fm-sahne img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  /* Gercek forma fotografi; kutu fotografin oraninda, sahneye sigar. Arka yuzde baski SVG'si ayni kutuyu kaplar. */
+  .fm-foto{position:relative;height:100%;max-width:100%;filter:drop-shadow(0 18px 28px var(--golge))}
+  .fm-foto img,.fm-foto svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .fm-sahne .fm-yuklu{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
   .fm-sahne figcaption{position:absolute;left:14px;bottom:10px;font:600 12px var(--f-g);letter-spacing:.04em;opacity:.65}
   .fm-kucukler{display:flex;gap:8px;overflow-x:auto;padding:3px;scrollbar-width:thin}
   .fm-kucukler button{flex:none;position:relative;width:72px;height:78px;padding:6px 6px 18px;border-radius:var(--k-m);border:2px solid var(--gri);background:var(--acik);cursor:pointer;display:grid;place-items:center;overflow:hidden;transition:border-color .18s}
   .fm-kucukler button svg{width:100%;height:100%}
   .fm-kucukler button span{position:absolute;inset:auto 0 3px 0;text-align:center;font:700 11px var(--f-g);color:var(--karbon)}
-  .fm-kucukler .fm-k-foto{padding:0}
-  .fm-kucukler .fm-k-foto img{width:100%;height:100%;object-fit:cover}
+  .fm-kucukler .fm-k-foto{padding:0;background:#fff}
+  .fm-kucukler .fm-k-foto img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+  .fm-kucukler .fm-k-foto span{background:rgba(255,255,255,.85)}
+  .fm-kucukler .fm-k-foto .fm-foto{height:100%;margin:0 auto;filter:none}
   .fm-kucukler button[aria-pressed="true"]{border-color:var(--bordo);box-shadow:0 0 0 2px var(--bordo)}
 
   .fm-kutu{display:grid;gap:12px;min-width:0}
-  .fm-kutu h2{font-style:italic;font-size:clamp(34px,4.4vw,56px)}
   .fm-jogo{display:inline-flex;align-items:center;gap:10px;justify-self:start;padding:6px 14px 6px 8px;border-radius:999px;background:var(--karbon);color:#fff;font:600 13px var(--f-g);letter-spacing:.06em;text-transform:uppercase}
   .fm-jogo img{height:26px;width:auto;max-width:90px;object-fit:contain;background:#fff;border-radius:999px;padding:2px 6px}
   .fm-jogo span{padding-left:6px}
@@ -56,7 +59,7 @@
   .fm-renk legend b{color:var(--bordo)}
   .fm-renk > div{display:flex;flex-wrap:wrap;gap:10px}
   .fm-renk label{position:relative;cursor:pointer;display:grid;justify-items:center;gap:4px;width:104px;padding:10px 8px 8px;border-radius:var(--k-m);border:2px solid var(--gri);background:var(--acik);transition:border-color .18s,box-shadow .18s}
-  .fm-renk label svg{width:64px;height:auto}
+  .fm-renk label img{width:64px;height:93px;object-fit:contain}
   .fm-renk label span{font:700 14px var(--f-g)}
   .fm-renk input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
   .fm-renk label.secili{border-color:var(--bordo);box-shadow:0 0 0 2px var(--bordo);background:#fff}
@@ -106,9 +109,8 @@
     /* Telefonda forma, yazarken de gorunsun (Derin: "yazarken falan onlar gözüksün"): sahne ustte yapisik kalir,
        kucuk gorseller normal akar. display:contents ile sahne dogrudan .fm-duzen'in cocugu olur (yapisma alani tum form). */
     .fm-onizleme{display:contents}
-    .fm-sahne{position:sticky;top:calc(var(--nav-h,68px) + 6px);z-index:5;aspect-ratio:auto;height:min(34svh,300px);padding:12px;box-shadow:0 10px 24px rgba(0,0,0,.12)}
-    .fm-sahne svg{width:auto;height:100%}
+    .fm-sahne{position:sticky;top:calc(var(--nav-h,68px) + 6px);z-index:5;aspect-ratio:auto;height:min(34svh,300px);padding:10px;box-shadow:0 10px 24px rgba(0,0,0,.12)}
     .fm-sahne figcaption{display:none}
   }
-  @media(prefers-reduced-motion:reduce){.fm-sahne svg,.lansman img{transition:none}}
+  @media(prefers-reduced-motion:reduce){.lansman img{transition:none}}
 }

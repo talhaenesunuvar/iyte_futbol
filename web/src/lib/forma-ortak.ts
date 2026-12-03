@@ -11,7 +11,8 @@ export const renkMi = (s: string): s is FormaRenk => s === "kirmizi" || s === "b
 // Eski sipariste renk bos: o donemde tek renk (kirmizi) vardi
 export const renkAdi = (s: string) => (renkMi(s) ? FORMA_RENKLER[s].ad : FORMA_RENKLER.kirmizi.ad);
 
-// Arka baski: ustte sabit IZTECH, altinda isim, onun altinda numara (Derin: "isimler iztech'in altına, forma no onun altına")
+// Arka baski: ustte sabit IZTECH, altinda numara, en altta isim (Derin 2026-12-01: "isim formanin altinda olacak"; 28 Kas'taki
+// "isimler iztech'in altina" istegini degistirdi). Gercek formada IZTECH'in ustunde kucuk IYTE-1992 de var (fotografta).
 export const ARKA_UST = "IZTECH";
 
 export type VitrinGorsel = { id: number; v: string; aciklama: string };

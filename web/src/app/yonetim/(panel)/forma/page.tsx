@@ -114,7 +114,7 @@ export default async function FormaPanel() {
                         <td><a href={`tel:+${waNumara(s.telefon)}`}>0{s.telefon}</a></td>
                         <td>{s.beden}</td>
                         <td>{renkAdi(s.renk)}</td>
-                        <td>{s.yazi ? `${s.arka_isim || "—"} ${s.numara ?? ""}` : "Yazısız"}</td>
+                        <td>{s.yazi ? `${s.numara ?? "—"} ${s.arka_isim}`.trim() : "Yazısız"}</td>
                         <td>{s.logo3d ? "Var" : "—"}</td>
                         <td>{(s.tutar ?? f.fiyat).toLocaleString("tr-TR")} TL</td>
                         <td><span className={"y-rozet " + ROZET[s.durum]}>{SIPARIS_DURUM[s.durum]}</span></td>
