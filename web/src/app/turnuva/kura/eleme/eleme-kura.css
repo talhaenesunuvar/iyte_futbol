@@ -1,5 +1,5 @@
 /* Eleme kurasi ekrani (/turnuva/kura/eleme). Grup kurasinin kura.css kurallarini (.t-kura, kr-*) kullanir;
-   burada yalniz farklar: iki torba (birinciler/ikinciler), A1/B2 etiketleri, mac kartlari. Her kural .t-kura .ek-sahne altinda. */
+   burada yalniz farklar: iki torba (birinciler/ikinciler), A1/B2 etiketleri, eleme agaci. Her kural .t-kura .ek-sahne altinda. */
 .t-kura .ek-sahne {
   .ek-tur{font-style:normal;font-size:.62em;color:var(--kr-soluk);font-weight:700;vertical-align:.12em}
   .kr-torbalar{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -10,17 +10,99 @@
   .kr-fis.yasak .kr-fis-ad{text-decoration:line-through}
   .ek-not{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--beyaz);font-size:13px}
 
-  /* Mac kartlari (grup kartlarinin gorunumu): 8 macta 4 sutun, daha azinda mac sayisi kadar */
-  .ek-maclar{grid-area:grup;display:grid;grid-template-columns:repeat(var(--mac-sutun,4),minmax(0,1fr));gap:12px}
-  .ek-mac ol{gap:3px}
-  .ek-vs{text-align:center;font:800 12px/1 var(--f-b);opacity:.35;min-height:0}
+  /* Eleme agaci (Derin, 3 Ara: "direkt agac uzerinden gorunse"). Sol yari maclar 1..P/2, sag yari geri kalan, ortada
+     final. Sutunlar ayni yukseklikte; her sutunda hucreler esit bolunur, boylece bir sonraki turun maci beslendigi iki
+     macin tam ortasina denk gelir. Baglanti cizgileri .ek-cift / .ek-tek sozde elemanlari. */
+  .ek-agac-kap{grid-area:grup;container-type:inline-size;min-width:0;margin-top:4px;padding:14px clamp(8px,1.2vw,16px) 16px;border-radius:var(--k-l);
+    border:1.5px solid var(--kr-cizgi);
+    background:radial-gradient(60% 80% at 50% 55%,rgba(139,21,26,.28),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0)),var(--kr-zemin)}
+  .ek-agac{--ara:clamp(14px,1.8cqi,26px);--hat:rgba(255,255,255,.28);display:grid;grid-template-columns:var(--agac-sutun);column-gap:var(--ara);min-height:100%}
+  .ek-agac.tek{justify-content:center}
+  .ek-sutun{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0}
+  .ek-sutun-ad{margin-bottom:10px;padding:5px 4px;border-bottom:1.5px solid var(--kr-cizgi);text-align:center;font:700 11px/1.1 var(--f-g);letter-spacing:.14em;
+    text-transform:uppercase;color:var(--kr-soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ek-sutun:not(.ilk) .ek-sutun-ad{letter-spacing:.05em;padding-inline:0}
+  .ek-sutun.ilk .ek-sutun-ad{color:var(--beyaz)}
+  .ek-sutun.orta .ek-sutun-ad{color:#E9C46A;border-color:rgba(233,196,106,.35)}
+  .ek-sutun-g{display:flex;flex-direction:column;min-height:0}
+  .ek-cift,.ek-tek{position:relative;flex:1;display:flex;flex-direction:column;min-height:0}
+  .ek-hucre{flex:1;display:flex;align-items:center;min-height:0;padding-block:5px}
+  .ek-hucre > *{width:100%}
+
+  /* Baglantilar: ciftin iki macini birlestiren koseli hat + ortasindan bir sonraki tura giden kisa hat */
+  .ek-cift::before,.ek-cift::after,.ek-tek::after{content:"";position:absolute;pointer-events:none;border:0 solid var(--hat)}
+  .ek-cift::before{top:25%;bottom:25%;width:calc(var(--ara) / 2);border-width:2px 2px 2px 0;border-radius:0 8px 8px 0}
+  .ek-cift::after{top:50%;width:calc(var(--ara) / 2);border-top-width:2px;margin-top:-1px}
+  .ek-tek::after{top:50%;width:var(--ara);border-top-width:2px;margin-top:-1px}
+  .sol .ek-cift::before{left:100%}
+  .sol .ek-cift::after{left:calc(100% + var(--ara) / 2)}
+  .sol .ek-tek::after{left:100%}
+  .sag .ek-cift::before{right:100%;border-width:2px 0 2px 2px;border-radius:8px 0 0 8px}
+  .sag .ek-cift::after{right:calc(100% + var(--ara) / 2)}
+  .sag .ek-tek::after{right:100%}
+
+  /* Ilk tur mac karti: solda bordo mac numarasi, sagda iki yuva (ev ustte, deplasman altta) */
+  .ek-mac{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:stretch;gap:7px;padding:5px;border-radius:var(--k-m);
+    box-shadow:0 10px 26px rgba(0,0,0,.35)}
+  .ek-mac .kr-grup-bas{display:grid;place-content:center;justify-items:center;gap:3px;min-width:30px;padding:0 3px;border-right:1.5px solid var(--acik)}
+  .ek-mac .kr-grup-bas b{font-size:24px}
+  .ek-mac .kr-grup-bas span{font-size:9px;letter-spacing:.1em}
+  .ek-mac ol{gap:3px;margin:0}
+  .ek-mac .kr-yuva{min-height:27px;padding:2px 5px;gap:6px;font-size:13.5px}
+  .ek-mac.dolu{box-shadow:0 0 0 2px rgba(139,21,26,.0),0 10px 26px rgba(0,0,0,.35)}
   .kr-yuva .ek-kod.acik{background:var(--beyaz);color:var(--karbon);opacity:.75;font-size:11px}
   .kr-yuva.bos{justify-content:flex-end}
 
+  /* Sonraki turlarin bos yuvalari */
+  .ek-bos-mac{padding:4px;border-radius:var(--k-m);border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.045)}
+  .ek-bos-mac ol{display:grid;gap:3px;margin:0;padding:0;list-style:none}
+  .ek-bos-mac li{min-height:25px;display:flex;align-items:center;justify-content:center;padding:2px 6px;border-radius:7px;background:rgba(255,255,255,.05);
+    color:rgba(255,255,255,.45);font:600 12px/1.15 var(--f-g);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Final: kupa + etiket + kart */
+  .ek-final{display:grid;justify-items:center;gap:6px;width:100%;margin:auto 0}
+  .ek-sutun.orta .ek-sutun-g{justify-content:center}
+  .ek-kupa{width:clamp(34px,4.2cqi,58px);height:auto;color:#E9C46A;filter:drop-shadow(0 6px 18px rgba(233,196,106,.35))}
+  .ek-final-et{font:italic 800 clamp(18px,2cqi,28px)/1 var(--f-b);letter-spacing:.02em;color:var(--beyaz)}
+  .ek-final-kart{width:100%}
+  .ek-final .ek-bos-mac{border-color:rgba(233,196,106,.45);background:rgba(233,196,106,.07);box-shadow:0 0 30px rgba(233,196,106,.12)}
+  .bitti .ek-kupa{animation:ek-parla 1.6s .5s var(--kr-egri) both}
+
   &.tam{
-    .ek-maclar{grid-auto-rows:1fr}
-    .ek-mac ol{grid-template-rows:1fr auto 1fr;height:calc(100% - 38px)}
     .kr-torba ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+    /* Agac ekranin geri kalanini alsin: isik alani alcak ekranda kisalir */
+    .kr-isik{min-height:clamp(160px,22vh,250px)}
+    .ek-agac-kap{min-height:0;display:flex;flex-direction:column}
+    .ek-agac{flex:1;min-height:0}
+    .kr-grup ol{height:auto;grid-auto-rows:auto}
+    .ek-mac .kr-yuva{min-height:clamp(24px,3vh,40px);font-size:clamp(13px,.95vw,19px)}
+    .ek-mac .kr-yuva .tk-rozet{width:clamp(18px,1.3vw,28px)!important;height:clamp(18px,1.3vw,28px)!important}
+    .ek-mac .kr-grup-bas b{font-size:clamp(22px,1.7vw,34px)}
+    .ek-hucre{padding-block:clamp(2px,.5vh,6px)}
+    .ek-bos-mac li{min-height:clamp(22px,2.8vh,38px)}
+  }
+
+  /* Dar sahne (telefon / dar pencere): ic turlar gizlenir; iki ilk tur sutunu yan yana, ortada ince kupa seridi */
+  @container (max-width:760px){
+    .ek-agac:not(.tek){grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);--ara:6px}
+    .ek-agac:not(.tek) .ek-sutun:not(.ilk):not(.orta){display:none}
+    .ek-agac:not(.tek) .ek-cift::before,.ek-agac:not(.tek) .ek-cift::after,.ek-agac:not(.tek) .ek-tek::after{display:none}
+    .ek-agac:not(.tek) .orta .ek-sutun-ad,.ek-agac:not(.tek) .ek-final-kart{display:none}
+    .ek-agac:not(.tek) .orta .ek-sutun-g{position:relative}
+    .ek-agac:not(.tek) .orta .ek-sutun-g::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1.5px dashed rgba(233,196,106,.3)}
+    .ek-agac:not(.tek) .ek-final{position:relative;gap:8px;padding:6px 0;background:var(--kr-zemin)}
+    .ek-agac:not(.tek) .ek-kupa{width:22px}
+    .ek-agac:not(.tek) .ek-final-et{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#E9C46A}
+    /* Telefonda isim icin yer: mac numarasi kartin sol kenarina binen kucuk rozet, takim rozeti gizli */
+    .ek-mac{position:relative;grid-template-columns:minmax(0,1fr);padding:4px 4px 4px 14px}
+    .ek-mac .kr-grup-bas{position:absolute;left:-5px;top:50%;transform:translateY(-50%);min-width:20px;height:24px;padding:0 4px;border:0;border-radius:7px;
+      background:var(--bordo);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+    .ek-mac .kr-grup-bas b{font-size:16px;color:var(--beyaz)}
+    .ek-mac .kr-grup-bas span{display:none}
+    .ek-mac .kr-yuva{font-size:12px;gap:4px;padding:2px 3px 2px 5px;min-height:26px}
+    .ek-mac .kr-yuva .tk-rozet{display:none}
+    .ek-mac .kr-yuva .ek-kod{padding:1px 3px;font-size:9.5px}
+    .ek-sutun-ad{font-size:10px;letter-spacing:.1em;margin-bottom:6px}
   }
 
   @media (max-width:640px){
@@ -33,6 +115,13 @@
     .kr-fis-grup{position:static;padding:1px 4px;font-size:10px}
     .ek-kod{padding:1px 4px;font-size:10px}
     .kr-fis.cekiliyor{border-radius:var(--k-s)}
-    .ek-maclar{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .ek-agac-kap{padding:10px 8px 12px}
   }
+}
+
+@keyframes ek-parla{0%{transform:scale(1)}35%{transform:scale(1.25) rotate(-6deg);filter:drop-shadow(0 0 26px rgba(233,196,106,.9))}100%{transform:none}}
+
+/* Telefonda isik alani yapismasin: kaydirirken agacin ust sirasini ortuyordu (denetim 2026-12-03) */
+@media (max-width:640px){
+  .t-kura .ek-sahne .kr-isik{position:relative;top:auto}
 }

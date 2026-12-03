@@ -24,6 +24,12 @@
   .mac-bilgi div{border:2px solid var(--gri);border-radius:var(--k-l);padding:12px 16px;min-width:0}
   .mac-bilgi dt{font:700 12px/1 var(--f-g);letter-spacing:.12em;text-transform:uppercase;color:var(--bordo);margin-bottom:6px}
   .mac-bilgi dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+  /* Macin oyuncusu (Derin, 2026-12-01) */
+  .mac-mvp{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0;padding:14px 18px;border-radius:var(--k-l);background:linear-gradient(100deg,#FFF6D8,#FFFBEF 60%);border:2px solid #F2C94C}
+  .mac-mvp-et{font:700 12px/1 var(--f-g);letter-spacing:.12em;text-transform:uppercase;color:#8A6400}
+  .mac-mvp a,.mac-mvp b{font:italic 800 clamp(22px,3vw,30px)/1 var(--f-b);color:var(--karbon);text-decoration:none}
+  .mac-mvp a:hover{color:var(--bordo);text-decoration:underline}
+  .mac-mvp-tk{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;opacity:.8}
   .mac-goller-b{padding-bottom:clamp(56px,9vw,110px)}
   .gol-iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .gol-l{border:2px solid var(--gri);border-radius:var(--k-l);padding:16px 18px;min-width:0}

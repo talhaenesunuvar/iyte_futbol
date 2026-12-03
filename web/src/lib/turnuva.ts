@@ -19,7 +19,7 @@ async function turnuvaYukle(sql: postgres.Sql, id: number): Promise<TurnuvaVeris
   const takimlar = await sql<Takim[]>`select id, ad, grup, torba, renk, case when logo is null then null else left(md5(logo), 10) end as logo_v
     from takim where turnuva_id = ${id} order by grup nulls last, torba nulls last, ad`;
   const ham = await sql<(Omit<Mac, "zaman"> & { zaman: Date | null })[]>`
-    select id, asama, grup, sira, ev_id, dep_id, zaman, saha, ev_gol, dep_gol, ev_pen, dep_pen, canli, hakem
+    select id, asama, grup, sira, ev_id, dep_id, zaman, saha, ev_gol, dep_gol, ev_pen, dep_pen, canli, hakem, mvp_id, mvp_ad
     from mac where turnuva_id = ${id}
     order by case asama when 'grup' then 0 when 'son16' then 1 when 'ceyrek' then 2 when 'yari' then 3 when 'ucuncu' then 4 else 5 end, grup nulls last, sira, id`;
   const maclar: Mac[] = ham.map((m) => ({ ...m, zaman: m.zaman ? new Date(m.zaman).toISOString() : null }));
@@ -168,6 +168,21 @@ export async function oyuncuGizli(turnuvaId: number): Promise<Map<number, Oyuncu
 }
 
 export type Basvuru = { id: number; takim_ad: string; kaptan: string; telefon: string; eposta: string; oyuncular: string; durum: string; olusturma: Date };
+// Basvurusu acik turnuva (Derin, 2026-12-01: "iyte cup icin siteden basvursunlar"). Vitrindeki turnuvadan bagimsiz:
+// sitede gecen sezon gosterilirken yeni sezonun basvurusu toplanabilir. Aktif olan oncelikli, yoksa en yenisi.
+export type BasvuruTurnuvasi = { id: number; ad: string; sezon: string; aciklama: string; kurallar: string; kontenjan: number; aktif: boolean; basvuru: number };
+export async function basvuruTurnuvasi(): Promise<BasvuruTurnuvasi | null> {
+  "use cache";
+  cacheTag(ETIKET.turnuva);
+  cacheLife("minutes");
+  const sql = await db();
+  const [t] = await sql<Omit<BasvuruTurnuvasi, "basvuru">[]>`select id, ad, sezon, aciklama, kurallar, kontenjan, aktif from turnuva
+    where basvuru_acik order by aktif desc, olusturma desc, id desc limit 1`;
+  if (!t) return null;
+  const [n] = await sql<{ n: number }[]>`select count(*)::int as n from basvuru where turnuva_id = ${t.id} and durum <> 'reddedildi'`;
+  return { ...t, basvuru: n.n };
+}
+
 export async function basvurular(turnuvaId: number) {
   const sql = await db();
   return sql<Basvuru[]>`select id, takim_ad, kaptan, telefon, eposta, oyuncular, durum, olusturma from basvuru where turnuva_id = ${turnuvaId} order by (durum = 'bekliyor') desc, olusturma desc`;

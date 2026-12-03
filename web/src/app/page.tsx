@@ -9,7 +9,7 @@ import SahaCizgi from "./ana/SahaCizgi";
 import { EPOSTA, ILETISIM, whatsappGruplari } from "@/lib/ortak";
 import { ayarlar } from "@/lib/ayar";
 import { tarihParca, yaklasanEtkinlikler } from "@/lib/etkinlik";
-import { turnuvaOzet } from "@/lib/turnuva";
+import { basvuruTurnuvasi, turnuvaOzet } from "@/lib/turnuva";
 import { formaOzet } from "@/lib/forma";
 
 // Ana sayfa (2026-11-22). Kale Agi hero'su Derin'in "cocukca" geri bildirimiyle kaldirildi;
@@ -27,7 +27,7 @@ export async function generateMetadata(_: unknown, parent: ResolvingMetadata): P
 const DURUM: Record<string, string> = { basvuru: "Başvurular açık", grup: "Grup maçları sürüyor", eleme: "Eleme turları", bitti: "Tamamlandı" };
 
 export default async function Ana() {
-  const [etkinlikler, tur, forma, ayar] = await Promise.all([yaklasanEtkinlikler(4), turnuvaOzet(), formaOzet(), ayarlar()]);
+  const [etkinlikler, tur, forma, ayar, bt] = await Promise.all([yaklasanEtkinlikler(4), turnuvaOzet(), formaOzet(), ayarlar(), basvuruTurnuvasi()]);
   // WhatsApp gruplari (Derin, 2026-11-27): panel Ayarlar'dan; bos ise dugme yok
   const gruplar = whatsappGruplari(ayar.whatsapp_gruplar);
   const ilk = etkinlikler[0];
@@ -51,6 +51,7 @@ export default async function Ana() {
             <p className="h-soz">Kampüsün futbol topluluğu. Turnuvalar, haftalık maçlar, takım forması ve saha randevusu tek yerde.</p>
             <div className="h-dugme">
               <Link className="btn" href="/turnuva">Turnuvaya bak</Link>
+              {bt && <Link className="btn h-cizgili" href="/turnuva/basvuru">{bt.ad} başvurusu</Link>}
               {gruplar[0] && (
                 <a className="btn h-wa" {...(gruplar.length > 1 ? { href: "#iletisim" } : { href: gruplar[0].url, target: "_blank", rel: "noopener noreferrer" })}>
                   <WaIkon /> {gruplar.length > 1 ? "WhatsApp grupları" : "WhatsApp grubuna katıl"}

@@ -7,7 +7,7 @@ import { ELEME, kaybeden, kazanan, sonrakiAsama, sonrakiYer, type Asama, type Ma
 type MacSatiri = Omit<Mac, "zaman"> & { turnuva_id: number };
 const macOku = async (sql: postgres.Sql, macId: number) => {
   const [m] = await sql<MacSatiri[]>`
-    select id, turnuva_id, asama, grup, sira, ev_id, dep_id, saha, ev_gol, dep_gol, ev_pen, dep_pen, canli, hakem from mac where id = ${macId}`;
+    select id, turnuva_id, asama, grup, sira, ev_id, dep_id, saha, ev_gol, dep_gol, ev_pen, dep_pen, canli, hakem, mvp_id, mvp_ad from mac where id = ${macId}`;
   return m ? ({ ...m, zaman: null } as Mac & { turnuva_id: number }) : null;
 };
 

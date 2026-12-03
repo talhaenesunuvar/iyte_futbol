@@ -1,7 +1,7 @@
 import "server-only";
 import type postgres from "postgres";
-import { AD, HAKEMLER, NUMARALAR, RENKLER, SOYAD, prng } from "./tohum/turnuva";
-import { kaybeden, type Mac } from "./turnuva-hesap";
+import { AD, HAKEMLER, NUMARALAR, ORNEK_KURALLAR, RENKLER, SOYAD, prng } from "./tohum/turnuva";
+import { kaybeden, kazanan, type Mac } from "./turnuva-hesap";
 import { agaciOnar } from "./eleme";
 
 // Tek seferlik veri gecisleri. Sema (sema.ts) her acilista IF NOT EXISTS ile calisir; burasi ise mevcut
@@ -13,6 +13,47 @@ export async function gecisler(sql: postgres.Sql) {
   await gecisV5(sql);
   await gecisV6(sql);
   await gecisV7(sql);
+  await gecisV8(sql);
+  await gecisV9(sql);
+}
+
+// V9 (2026-12-03, Derin: "basvuru formu olusturalim, iyte cup icin siteden basvursunlar, postu videoyu ayarladim").
+// Henuz gercek (ornek olmayan) turnuva yoksa basvurusu acik IYTE Cup 2027 kaydi acilir. Vitrine CIKMAZ (aktif degil):
+// sitede ornek turnuva gorunmeye devam eder, basvurular /turnuva/basvuru'dan bu kayda duser. Panelden duzenlenir/silinir.
+async function gecisV9(sql: postgres.Sql) {
+  const ilk = await sql`insert into ayar (anahtar, deger) values ('gecis_v9', now()::text) on conflict do nothing returning anahtar`;
+  if (!ilk.length) return;
+  const [gercek] = await sql`select 1 from turnuva where not ornek limit 1`;
+  if (gercek) return;
+  // Vitrin degismesin: hic aktif turnuva yoksa vitrin "en yeni" olana duserdi (bos 2027 kaydi). Ornek turnuva aktif yapilir.
+  const [aktif] = await sql`select 1 from turnuva where aktif limit 1`;
+  if (!aktif) await sql`update turnuva set aktif = true where id = (select id from turnuva where ornek order by olusturma desc, id desc limit 1)`;
+  await sql`insert into turnuva (ad, sezon, durum, aciklama, kurallar, kontenjan, basvuru_acik, aktif, ornek)
+    values ('İYTE Cup', '2027', 'basvuru', 'Kampüsün en büyük futbol turnuvası. 32 takım, 8 grup, tek maç eleme. Takımını kur, kupayı kaldır.',
+      ${ORNEK_KURALLAR}, 32, true, false, false)`;
+}
+
+// V8 (2026-12-03, Derin: "turnuva sekmesinde macin oyuncusu"): ornek turnuvanin oynanmis maclarina ornek macin oyuncusu.
+// Kazanan takimda en cok gol atan kadro oyuncusu (berabere/golsuzse o takimin kadrosundan sabit secim). Gercek turnuvalara dokunmaz.
+async function gecisV8(sql: postgres.Sql) {
+  const ilk = await sql`insert into ayar (anahtar, deger) values ('gecis_v8', now()::text) on conflict do nothing returning anahtar`;
+  if (!ilk.length) return;
+  const maclar = await sql<(Omit<Mac, "zaman">)[]>`
+    select m.id, m.asama, m.grup, m.sira, m.ev_id, m.dep_id, m.saha, m.ev_gol, m.dep_gol, m.ev_pen, m.dep_pen, m.canli, m.hakem, m.mvp_id, m.mvp_ad
+    from mac m join turnuva t on t.id = m.turnuva_id
+    where t.ornek and m.mvp_id is null and m.mvp_ad = '' and m.ev_gol is not null and m.dep_gol is not null and m.ev_id is not null and m.dep_id is not null
+    order by m.id`;
+  for (const m of maclar) {
+    const tk = kazanan({ ...m, zaman: null }) ?? (m.id % 2 ? m.ev_id! : m.dep_id!);
+    const [golcu] = await sql<{ id: number }[]>`select oyuncu_id as id from gol where mac_id = ${m.id} and takim_id = ${tk} and oyuncu_id is not null
+      group by oyuncu_id order by count(*) desc, oyuncu_id limit 1`;
+    let id: number | null = golcu?.id ?? null;
+    if (id === null) {
+      const l = await sql<{ id: number }[]>`select id from oyuncu where takim_id = ${tk} order by id`;
+      id = l.length ? l[m.id % l.length].id : null;
+    }
+    if (id !== null) await sql`update mac set mvp_id = ${id} where id = ${m.id}`;
+  }
 }
 
 // V7 (2026-11-27, Derin): bedenler XS-4XL. Panelden hic degistirilmemis eski varsayilan listeyi yenisiyle degistirir.
@@ -148,7 +189,7 @@ async function ornekTurnuvayiGuncelle(sql: postgres.Sql, tid: number) {
   const [var_] = await sql`select 1 from mac where turnuva_id = ${tid} and asama = 'ucuncu'`;
   if (var_) return;
   const yari = await sql<(Omit<Mac, "zaman">)[]>`
-    select id, asama, grup, sira, ev_id, dep_id, saha, ev_gol, dep_gol, ev_pen, dep_pen, canli, hakem from mac where turnuva_id = ${tid} and asama = 'yari' order by sira`;
+    select id, asama, grup, sira, ev_id, dep_id, saha, ev_gol, dep_gol, ev_pen, dep_pen, canli, hakem, mvp_id, mvp_ad from mac where turnuva_id = ${tid} and asama = 'yari' order by sira`;
   if (yari.length !== 2) return;
   const [ev, dep] = yari.map((m) => kaybeden({ ...m, zaman: null }));
   const [fin] = await sql<{ zaman: Date | null }[]>`select zaman from mac where turnuva_id = ${tid} and asama = 'final'`;

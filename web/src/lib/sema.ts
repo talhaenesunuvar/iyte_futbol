@@ -2,7 +2,7 @@
 // Yeni sutun gerekirse sona "alter table ... add column if not exists" eklenir.
 // SEMAYI DEGISTIRINCE SEMA_SURUM'U ARTIR: soguk acilista sema yalnizca kayitli surum eskiyse calisir
 // (ALTER TABLE, sutun varken bile tablo kilidi alir; her yeni sunucu orneginde calismasin).
-export const SEMA_SURUM = "7";
+export const SEMA_SURUM = "8";
 export const SEMA = /* sql */ `
 create table if not exists ayar (
   anahtar text primary key,
@@ -206,4 +206,7 @@ create index if not exists gorsel_tur on gorsel (tur, sira, id);
 -- Eleme kurasi (gruplardan sonra 1.ler ile 2.lerin eslesme kurasi): cekim sirasi JSON + zamani
 alter table turnuva add column if not exists eleme_kura text;
 alter table turnuva add column if not exists eleme_kura_zaman timestamptz;
+-- V8 (2026-12-03, Derin): macin oyuncusu (kadrodan ya da serbest ad)
+alter table mac add column if not exists mvp_id int references oyuncu(id) on delete set null;
+alter table mac add column if not exists mvp_ad text not null default '';
 `;

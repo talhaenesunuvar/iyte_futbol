@@ -4,7 +4,7 @@ import TakimRozet from "./TakimRozet";
 
 // Eleme agaci: her tur bir sutun, maclar sira numarasina gore. Kendi kabinda yatay kayar
 // (overflow-x: auto; dokunmatikte parmakla, masaustunde kaydirma cubuguyla). 3.luk maci final sutununda, finalin altinda.
-export default function Agac({ maclar, takimlar }: { maclar: Mac[]; takimlar: Takim[] }) {
+export default function Agac({ maclar, takimlar, panel }: { maclar: Mac[]; takimlar: Takim[]; panel?: boolean }) {
   const tk = new Map(takimlar.map((t) => [t.id, t]));
   const turlar = ELEME.filter((a) => maclar.some((m) => m.asama === a));
   const ucuncu = maclar.find((m) => m.asama === "ucuncu");
@@ -20,7 +20,7 @@ export default function Agac({ maclar, takimlar }: { maclar: Mac[]; takimlar: Ta
     );
     return (
       <li key={m.id} className={[sinif, m.canli ? "canli" : ""].filter(Boolean).join(" ") || undefined}>
-        <Link href={`/turnuva/mac/${m.id}`} className="ag-git" aria-label={`${ASAMA_AD[m.asama]}: ${m.ev_id === null ? "?" : tk.get(m.ev_id)?.ad ?? "?"} – ${m.dep_id === null ? "?" : tk.get(m.dep_id)?.ad ?? "?"}`}>
+        <Link href={panel ? `#mac-${m.id}` : `/turnuva/mac/${m.id}`} className="ag-git" aria-label={`${ASAMA_AD[m.asama]}: ${m.ev_id === null ? "?" : tk.get(m.ev_id)?.ad ?? "?"} – ${m.dep_id === null ? "?" : tk.get(m.dep_id)?.ad ?? "?"}`}>
           {m.canli && <span className="ag-canli">CANLI</span>}
           {satir(m.ev_id, m.ev_gol, m.ev_pen)}
           {satir(m.dep_id, m.dep_gol, m.dep_pen)}

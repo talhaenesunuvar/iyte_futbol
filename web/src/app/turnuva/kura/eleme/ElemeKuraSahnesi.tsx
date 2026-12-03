@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { flushSync } from "react-dom";
 import TakimRozet from "../../TakimRozet";
 import { azaltilmis } from "@/lib/akici";
-import { ASAMA_AD, type Asama } from "@/lib/turnuva-hesap";
+import { ASAMA_AD, ELEME, ELEME_BOY, type Asama } from "@/lib/turnuva-hesap";
 import type { KuraTakim } from "@/lib/kura";
 import { elemeKuraUret, type ElemeKuraAdim, type ElemeTorbalari, type ElemeTorbaTakim } from "@/lib/eleme-kura";
 import {
@@ -35,6 +35,23 @@ type Calisma = { no: number; oyna: boolean };
 
 const TORBA_AD = ["Grup birincileri", "Grup ikincileri"] as const;
 const kod = (x: ElemeTorbaTakim | undefined) => (x ? `${x.grup}${x.yer}` : "");
+
+// Sutun genislikleri: ilk tur (takim adlari) genis, ic turlar dar, final biraz genis
+const agacSutun = (k: number) => {
+  const yan = Array.from({ length: k }, (_, r) => (r === 0 ? "minmax(0,2.3fr)" : "minmax(0,.85fr)"));
+  return [...yan, k ? "minmax(0,1.1fr)" : "minmax(0,340px)", ...yan.reverse()].join(" ");
+};
+
+// Final yuvasindaki kupa (agacin ortasi)
+function Kupa() {
+  return (
+    <svg className="ek-kupa" viewBox="0 0 48 48" aria-hidden>
+      <path d="M14 6h20v9c0 6.2-4.1 11.3-9 12.6V33h6v4H17v-4h6v-5.4C18.1 26.3 14 21.2 14 15V6Z" fill="currentColor" />
+      <path d="M14 9H7v4c0 4.6 3.1 8.3 7.4 9.2M34 9h7v4c0 4.6-3.1 8.3-7.4 9.2" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      <rect x="13" y="39" width="22" height="5" rx="1.5" fill="currentColor" />
+    </svg>
+  );
+}
 
 export default function ElemeKuraSahnesi({ baslik, takimlar, adimlar, asama, kayitTorbalari, denemeTorbalari, denemeHata, kayitli, zaman }: Props) {
   const tk = useMemo(() => new Map(takimlar.map((t) => [t.id, t])), [takimlar]);
@@ -227,7 +244,66 @@ export default function ElemeKuraSahnesi({ baslik, takimlar, adimlar, asama, kay
   const yasakGrup = aktifMac && aktifIkinci ? grubu(aktifMac.birinci) : null;
   const siradaki = n < yarim ? n : null;
   const macSay = Math.max(sira.length, torbalar?.birinciler.length ?? 0);
-  const macNo = Array.from({ length: macSay }, (_, i) => i + 1);
+  // Agac boyu: ilk turdaki mac sayisi (2'nin kuvvetine yuvarlanir). Mac m bir sonraki turda ceil(m/2). yuvaya gider
+  // (sonrakiYer): 1-2 -> 1, 3-4 -> 2 ... Sol yarı maç 1..P/2, sag yari P/2+1..P; final ortada.
+  let agacP = 1;
+  while (agacP < macSay) agacP *= 2;
+  const agacK = Math.round(Math.log2(agacP));
+  const ilkTurI = ELEME.findIndex((a) => ELEME_BOY[a] === agacP);
+  const turAd = (r: number) => (ilkTurI >= 0 && ELEME[ilkTurI + r] ? ASAMA_AD[ELEME[ilkTurI + r]] : r === agacK ? ASAMA_AD.final : `${r + 1}. tur`);
+
+  // Ilk tur mac karti: ev (grup birincisi) ustte, deplasman (ikinci) altta. data-gelen ucan kartin hedefidir.
+  const macKarti = (m: number) => {
+    const j = sira.findIndex((x) => x.mac === m);
+    const x = j >= 0 ? sira[j] : null;
+    const evVar = x !== null && 2 * j < n, depVar = x !== null && 2 * j + 1 < n;
+    const evGelen = x !== null && aktif === 2 * j && faz === "ucus";
+    const depGelen = x !== null && aktif === 2 * j + 1 && faz === "ucus";
+    const hedef = x !== null && aktif !== null && aktif >> 1 === j && kilit;
+    const yuva = (id: number | null, var_: boolean, gelen: boolean, yer: 1 | 2) => {
+      if (id === null || (!var_ && !gelen)) return <li className="kr-yuva bos"><span>{yer}</span></li>;
+      const t = tk.get(id);
+      return (
+        <li className={"kr-yuva" + (gelen ? " gelen" : "") + (yeni === id ? " yeni" : "")} data-gelen={gelen ? "" : undefined}>
+          <TakimRozet t={t} boy={22} />
+          <span className="kr-yuva-ad">{t?.ad ?? "?"}</span>
+          <span className="ek-kod acik">{kod(bilgi.get(id)) || yer}</span>
+        </li>
+      );
+    };
+    return (
+      <div className={"kr-grup ek-mac" + (hedef ? " kilit" : "") + (evVar && depVar ? " dolu" : "")} style={{ "--i": m - 1 } as CSSProperties}>
+        <div className="kr-grup-bas"><b>{m}</b><span>Maç</span></div>
+        <ol>
+          {yuva(x?.birinci ?? null, evVar, evGelen, 1)}
+          {yuva(x?.ikinci ?? null, depVar, depGelen, 2)}
+        </ol>
+      </div>
+    );
+  };
+  // Sonraki turlarin bos yuvalari: ilk turdan hemen sonraki turda hangi macin galibinin gelecegi yazar
+  const bosKart = (r: number, no: number) => (
+    <div className="ek-bos-mac">
+      <ol>
+        <li>{r === 1 ? `M${2 * no - 1} galibi` : "—"}</li>
+        <li>{r === 1 ? `M${2 * no} galibi` : "—"}</li>
+      </ol>
+    </div>
+  );
+  const sutun = (yan: "sol" | "sag", r: number) => {
+    const say = agacP >> (r + 1);
+    const bas = yan === "sol" ? 1 : say + 1;
+    const hucre = (no: number) => <div key={no} className="ek-hucre">{r === 0 ? macKarti(no) : bosKart(r, no)}</div>;
+    const govde: ReactNode[] = [];
+    if (say === 1) govde.push(<div key={bas} className="ek-tek">{hucre(bas)}</div>);
+    else for (let i = 0; i < say; i += 2) govde.push(<div key={bas + i} className="ek-cift">{hucre(bas + i)}{hucre(bas + i + 1)}</div>);
+    return (
+      <div key={`${yan}${r}`} className={`ek-sutun ${yan}` + (r === 0 ? " ilk" : "")}>
+        <div className="ek-sutun-ad">{turAd(r)}</div>
+        <div className="ek-sutun-g">{govde}</div>
+      </div>
+    );
+  };
 
   let durum: ReactNode;
   if (deneme) durum = <><b className="kr-deneme-et">Deneme kurası</b> Kaydedilmez, gerçek eşleşmeler değildir.</>;
@@ -320,7 +396,7 @@ export default function ElemeKuraSahnesi({ baslik, takimlar, adimlar, asama, kay
                         <TakimRozet t={t} boy={20} />
                         <span className="kr-fis-ad">{t?.ad ?? "?"}</span>
                         <span className="ek-kod" aria-label={`${x.grup} grubu ${x.yer}.`}>{kod(x)}</span>
-                        {m && <span className="kr-fis-grup" aria-label={`Maç ${m}`}>M{m}</span>}
+                        {m && <span className="kr-fis-grup">M{m}</span>}
                       </li>
                     );
                   })}
@@ -382,37 +458,29 @@ export default function ElemeKuraSahnesi({ baslik, takimlar, adimlar, asama, kay
           )}
         </div>
 
-        <div className="ek-maclar" style={{ "--mac-sutun": Math.min(4, Math.max(1, macSay)) } as CSSProperties}>
-          {macNo.map((m, mi) => {
-            const j = sira.findIndex((x) => x.mac === m);
-            const x = j >= 0 ? sira[j] : null;
-            const evVar = x !== null && 2 * j < n, depVar = x !== null && 2 * j + 1 < n;
-            const evGelen = x !== null && aktif === 2 * j && faz === "ucus";
-            const depGelen = x !== null && aktif === 2 * j + 1 && faz === "ucus";
-            const hedef = x !== null && aktif !== null && aktif >> 1 === j && kilit;
-            const yuva = (id: number | null, var_: boolean, gelen: boolean, yer: 1 | 2) => {
-              if (id === null || (!var_ && !gelen)) return <li className="kr-yuva bos"><span>{yer}</span></li>;
-              const t = tk.get(id);
-              return (
-                <li className={"kr-yuva" + (gelen ? " gelen" : "") + (yeni === id ? " yeni" : "")} data-gelen={gelen ? "" : undefined}>
-                  <TakimRozet t={t} boy={22} />
-                  <span className="kr-yuva-ad">{t?.ad ?? "?"}</span>
-                  <span className="ek-kod acik">{kod(bilgi.get(id)) || yer}</span>
-                </li>
-              );
-            };
-            return (
-              <div key={m} className={"kr-grup ek-mac" + (hedef ? " kilit" : "")} style={{ "--i": mi } as CSSProperties}>
-                <div className="kr-grup-bas"><b>{m}</b><span>Maç</span></div>
-                <ol>
-                  {yuva(x?.birinci ?? null, evVar, evGelen, 1)}
-                  <li className="ek-vs" aria-hidden>–</li>
-                  {yuva(x?.ikinci ?? null, depVar, depGelen, 2)}
-                </ol>
+        {macSay > 0 && (
+          <div className="ek-agac-kap">
+            <div
+              className={"ek-agac" + (agacP === 1 ? " tek" : "")}
+              style={{ "--agac-sutun": agacSutun(agacK) } as CSSProperties}
+              role="group"
+              aria-label="Eleme ağacı"
+            >
+              {Array.from({ length: agacK }, (_, r) => sutun("sol", r))}
+              <div className="ek-sutun orta">
+                <div className="ek-sutun-ad">{turAd(agacK)}</div>
+                <div className="ek-sutun-g">
+                  <div className="ek-final">
+                    <Kupa />
+                    <span className="ek-final-et" aria-hidden>Final</span>
+                    <div className="ek-final-kart">{agacP === 1 ? macKarti(1) : bosKart(agacK, 1)}</div>
+                  </div>
+                </div>
               </div>
-            );
-          })}
-        </div>
+              {Array.from({ length: agacK }, (_, i) => sutun("sag", agacK - 1 - i))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Ucan kart kopyalari buraya eklenir (React bu kutunun icerigini yonetmez) */}

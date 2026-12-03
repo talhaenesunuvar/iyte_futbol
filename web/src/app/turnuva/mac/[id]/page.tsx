@@ -6,7 +6,7 @@ import "../../turnuva.css";
 import "./mac.css";
 import UstMenu from "@/components/UstMenu";
 import AltKisim from "@/components/AltKisim";
-import { ASAMA_AD, kazanan, macTurnuvasi, oynandi, tarihYaz, turnuvaVerisiIcin, type Gol, type Kart, type Takim } from "@/lib/turnuva";
+import { ASAMA_AD, kazanan, macTurnuvasi, macinOyuncusu, oynandi, tarihYaz, turnuvaVerisiIcin, type Gol, type Kart, type Takim } from "@/lib/turnuva";
 import CanliYenile from "../../CanliYenile";
 import PaylasDugmesi from "../../PaylasDugmesi";
 import TakimRozet from "../../TakimRozet";
@@ -69,6 +69,7 @@ async function Icerik({ params }: { params: Promise<{ id: string }> }) {
   const kartlar = v.kartlar.filter((x) => x.mac_id === m.id);
   const asama = m.asama === "grup" ? `${m.grup} Grubu` : ASAMA_AD[m.asama];
   const pen = m.ev_pen !== null && m.dep_pen !== null;
+  const mvp = macinOyuncusu(m, v.oyuncular);
 
   return (
     <>
@@ -93,6 +94,13 @@ async function Icerik({ params }: { params: Promise<{ id: string }> }) {
           <div><dt>Saha</dt><dd>{m.saha || "Belli değil"}</dd></div>
           <div><dt>Hakem</dt><dd>{m.hakem || "Belli değil"}</dd></div>
         </dl>
+        {mvp && (
+          <p className="mac-mvp">
+            <span className="mac-mvp-et">⭐ Maçın oyuncusu</span>
+            {mvp.oyuncu ? <Link href={`/turnuva/oyuncu/${mvp.oyuncu.id}`}>{mvp.ad}</Link> : <b>{mvp.ad}</b>}
+            {mvp.takim_id !== null && tk.get(mvp.takim_id) && <span className="mac-mvp-tk"><TakimRozet t={tk.get(mvp.takim_id)!} boy={20} />{tk.get(mvp.takim_id)!.ad}</span>}
+          </p>
+        )}
         {oynandi(m) && ev && dep && (
           <PaylasDugmesi yol={`/turnuva/gorsel/mac/${m.id}`} dosya={`${ev.ad}-${dep.ad}`} etiket="Sonucu paylaş" />
         )}

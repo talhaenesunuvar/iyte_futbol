@@ -60,6 +60,7 @@ async function Icerik({ params }: { params: Promise<{ id: string }> }) {
   const tk = new Map(v.takimlar.map((x) => [x.id, x]));
   const mac = new Map(v.maclar.map((m) => [m.id, m]));
   const i = oyuncuIstatistik(o, v.goller, v.kartlar);
+  const mvpSay = v.maclar.filter((m) => m.mvp_id === o.id).length;
   const olay = [
     ...i.golKayit.map((g) => ({ id: `g${g.id}`, mac_id: g.mac_id, dk: g.dakika, tur: "Gol", ek: g.asist ? `Asist: ${g.asist}` : "" })),
     ...i.asistKayit.map((g) => ({ id: `a${g.id}`, mac_id: g.mac_id, dk: g.dakika, tur: "Asist", ek: `Golü atan: ${g.oyuncu}` })),
@@ -92,6 +93,7 @@ async function Icerik({ params }: { params: Promise<{ id: string }> }) {
         <dl className="ek-sayi">
           <div><dt>Gol</dt><dd>{i.gol}</dd></div>
           <div><dt>Asist</dt><dd>{i.asist}</dd></div>
+          <div><dt>Maçın oyuncusu</dt><dd>{mvpSay > 0 ? <>⭐ {mvpSay}</> : 0}</dd></div>
           <div><dt>Sarı kart</dt><dd><span className="kart-i sari" aria-hidden /> {i.sari}</dd></div>
           <div><dt>Kırmızı kart</dt><dd><span className="kart-i kirmizi" aria-hidden /> {i.kirmizi}</dd></div>
           <div><dt>Yaş</dt><dd>{o.yas ?? "–"}</dd></div>

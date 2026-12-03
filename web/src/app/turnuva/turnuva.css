@@ -158,6 +158,42 @@
   .tk-bag{color:inherit;text-decoration:none;min-width:0}
   .tk-bag:hover{color:var(--bordo);text-decoration:underline}
   .puan .takim .tk-bag{display:inline-flex;vertical-align:middle;max-width:calc(100% - 1.6em)}
+  /* Turnuva girisinin arkasinda kupa + 2 boyutlu turnuva logosu (Derin, 2026-12-01) */
+  .t-giris{position:relative;isolation:isolate}
+  .t-giris > :not(.t-kupalar){position:relative}
+  .t-kupalar{position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .t-kupa{position:absolute;right:clamp(0px,2vw,40px);top:50%;height:min(92%,440px);width:auto;transform:translateY(-50%) rotate(4deg);filter:drop-shadow(0 22px 34px rgba(90,8,20,.28))}
+  .t-kupa-iz{position:absolute;right:clamp(140px,26vw,380px);top:50%;height:min(120%,560px);width:auto;transform:translateY(-50%) rotate(-10deg);opacity:.08;filter:grayscale(1) brightness(.4)}
+  .t-bkart{display:grid;gap:4px;justify-self:start;max-width:520px;margin-top:6px;padding:14px 18px;border-radius:var(--k-l);background:var(--bordo);color:#fff;text-decoration:none;box-shadow:0 10px 24px rgba(140,16,32,.25);transition:transform .2s}
+  .t-bkart:hover{transform:translateY(-2px)}
+  .t-bkart-et{font:700 11px/1 var(--f-g);letter-spacing:.14em;text-transform:uppercase;color:#F2C94C}
+  .t-bkart b{font:italic 800 26px/1.05 var(--f-b)}
+  .t-bkart span:last-child{font-size:14px;opacity:.9}
+
+  /* Macin oyuncusu */
+  .mvp-ust{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .mvp-ust li{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:var(--k-m);background:linear-gradient(100deg,#FFF6D8,#FFFBEF);border:2px solid #F2C94C;font-weight:600}
+  .mvp-ust .mvp-sira{font:italic 800 18px/1 var(--f-b);color:#8A6400}
+  .mvp-ust b{font:800 15px/1 var(--f-g);color:#8A6400}
+  .mvp-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .mvp-k{display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto;gap:10px 12px;padding:14px;border-radius:var(--k-l);background:var(--acik);border:2px solid transparent;transition:border-color .2s}
+  .mvp-k:hover{border-color:#F2C94C}
+  .mvp-foto{width:56px;height:56px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--karbon);color:#F2C94C;box-shadow:0 0 0 3px #F2C94C}
+  .mvp-foto img{width:100%;height:100%;object-fit:cover}
+  .mvp-foto b{font:italic 800 24px/1 var(--f-b)}
+  .mvp-y{display:grid;gap:3px;min-width:0;align-content:center}
+  .mvp-y small{font:700 11px/1.2 var(--f-g);letter-spacing:.1em;text-transform:uppercase;color:var(--bordo)}
+  .mvp-ad{font:italic 800 22px/1.05 var(--f-b);color:var(--karbon);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  a.mvp-ad:hover{color:var(--bordo);text-decoration:underline}
+  .mvp-tk{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;opacity:.75;min-width:0}
+  .mvp-mac{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:8px 10px;border-radius:var(--k-m);background:var(--beyaz);color:inherit;text-decoration:none;font-size:13px;font-weight:600}
+  .mvp-mac span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mvp-mac span:first-child{text-align:right}
+  .mvp-mac b{font:800 16px/1 var(--f-b)}
+  .mvp-mac:hover{color:var(--bordo)}
+  .mac-mvp-s{grid-column:2/5;text-align:center;font-size:12.5px;color:#8A6400}
+  .mac-mvp-s b{font-weight:700}
+
   @media(prefers-reduced-motion:reduce){.canli-isaret::before{animation:none}}
 
   @media(max-width:760px){
@@ -167,6 +203,11 @@
     .mac .tk-ad-y{white-space:normal;overflow:visible;line-height:1.15}
     .mac .mac-goller{grid-column:1/4;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr)}
     .kralliklar{grid-template-columns:1fr}
+    .mac .mac-mvp-s{grid-column:1/4}
+    /* Mobilde kupa basligin sagina kucuk (denetim 2026-12-03: dugmelerin arkasina giriyordu) */
+    .t-kupa{height:clamp(110px,30vw,170px);right:10px;top:clamp(28px,7vw,60px);transform:rotate(4deg)}
+    .t-kupa-iz{display:none}
+    .s-giris.t-giris h1,.s-giris.t-giris .s-soz{max-width:calc(100% - 96px)}
     .canli-mac{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
     .canli-mac>.canli-isaret{grid-column:1/-1}
   }

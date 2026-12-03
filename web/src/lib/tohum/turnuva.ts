@@ -94,7 +94,7 @@ export async function tohumTurnuva(sql: postgres.Sql) {
       const m: Yeni = {
         turnuva_id: tid, asama: "grup", grup: g, sira: i + 1, ev_id: ev, dep_id: dep,
         zaman: zaman(2 + Math.floor(i / 2) * 4 + (gi % 4), 17 + (gi % 2) * 2 + (i % 2)), saha: "Kampüs sahası",
-        ev_gol: golSay(), dep_gol: golSay(), ev_pen: null, dep_pen: null, canli: false, hakem: hakem(),
+        ev_gol: golSay(), dep_gol: golSay(), ev_pen: null, dep_pen: null, canli: false, hakem: hakem(), mvp_id: null, mvp_ad: "",
       };
       golYaz(m);
       maclar.push(m);
@@ -121,7 +121,7 @@ export async function tohumTurnuva(sql: postgres.Sql) {
       const m: Yeni = {
         turnuva_id: tid, asama, grup: null, sira, ev_id: ev, dep_id: dep,
         zaman: zaman(gunler[asama][i], asama === "final" ? 20 : 17 + (i % 4)), saha: "Kampüs sahası",
-        ev_gol: eg, dep_gol: dg, ev_pen: null, dep_pen: null, canli: false, hakem: hakem(),
+        ev_gol: eg, dep_gol: dg, ev_pen: null, dep_pen: null, canli: false, hakem: hakem(), mvp_id: null, mvp_ad: "",
       };
       if (eg === dg) { m.ev_pen = asama === "final" ? 5 : 3; m.dep_pen = asama === "final" ? 4 : 5; }
       golYaz(m);
@@ -133,7 +133,7 @@ export async function tohumTurnuva(sql: postgres.Sql) {
     if (asama === "yari" && yariKaybeden.length === 2) {
       const u: Yeni = {
         turnuva_id: tid, asama: "ucuncu", grup: null, sira: 1, ev_id: yariKaybeden[0], dep_id: yariKaybeden[1],
-        zaman: zaman(21, 17), saha: "Kampüs sahası", ev_gol: 2, dep_gol: 1, ev_pen: null, dep_pen: null, canli: false, hakem: hakem(),
+        zaman: zaman(21, 17), saha: "Kampüs sahası", ev_gol: 2, dep_gol: 1, ev_pen: null, dep_pen: null, canli: false, hakem: hakem(), mvp_id: null, mvp_ad: "",
       };
       golYaz(u);
       maclar.push(u);

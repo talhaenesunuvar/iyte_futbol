@@ -26,6 +26,8 @@ export type Mac = {
   id: number; asama: Asama; grup: string | null; sira: number;
   ev_id: number | null; dep_id: number | null; zaman: string | null; saha: string;
   ev_gol: number | null; dep_gol: number | null; ev_pen: number | null; dep_pen: number | null; canli: boolean; hakem: string;
+  // Macin oyuncusu (Derin, 2026-12-01): kadrodaki oyuncu (mvp_id) ya da listede yoksa serbest ad
+  mvp_id: number | null; mvp_ad: string;
 };
 export type Gol = { id: number; mac_id: number; takim_id: number; oyuncu: string; oyuncu_id: number | null; asist: string; asist_id: number | null; dakika: number | null };
 
@@ -202,4 +204,26 @@ export function okulEpostasiMi(e: string) {
   if (i < 1) return false;
   const yerel = e.slice(0, i), alan = e.slice(i + 1).toLowerCase();
   return OKUL_ALANLARI.has(alan) && /^[A-Za-z0-9._%+-]+$/.test(yerel);
+}
+
+// MACIN OYUNCUSU (Derin, 2026-12-01). Kadrodan secildiyse oyuncu kaydi ve takimi; serbest adda takim bilinmez.
+export type MacOyuncusu = { ad: string; oyuncu: Oyuncu | null; takim_id: number | null };
+export function macinOyuncusu(m: Pick<Mac, "mvp_id" | "mvp_ad">, oyuncular: Oyuncu[]): MacOyuncusu | null {
+  if (m.mvp_id !== null) {
+    const o = oyuncular.find((x) => x.id === m.mvp_id);
+    if (o) return { ad: o.ad, oyuncu: o, takim_id: o.takim_id };
+  }
+  return m.mvp_ad ? { ad: m.mvp_ad, oyuncu: null, takim_id: null } : null;
+}
+// En cok "macin oyuncusu" secilenler: kadro oyuncusu id'ye, serbest ad ada gore sayilir
+export function macinOyuncusuSayilari(maclar: Mac[], oyuncular: Oyuncu[]) {
+  const say = new Map<string, MacOyuncusu & { n: number }>();
+  for (const m of maclar) {
+    const x = macinOyuncusu(m, oyuncular);
+    if (!x) continue;
+    const k = x.oyuncu ? `o${x.oyuncu.id}` : `a${x.ad.toLocaleLowerCase("tr")}`;
+    const e = say.get(k);
+    if (e) e.n++; else say.set(k, { ...x, n: 1 });
+  }
+  return [...say.values()].sort((a, b) => b.n - a.n || a.ad.localeCompare(b.ad, "tr"));
 }

@@ -1,0 +1,46 @@
+/* IYTE Cup basvuru sayfasi. Ust bant bordo; kupa sagda, 2 boyutlu turnuva logosu arkada soluk (Derin, 2026-12-01). */
+.t-basvuru {
+  .b-ust{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 78% 40%,#8f1424 0%,#5c0814 55%,#3a0a12 100%);color:#fff;isolation:isolate}
+  .b-iz{position:absolute;z-index:-1;left:-6%;top:50%;height:150%;width:auto;transform:translateY(-50%) rotate(-8deg);opacity:.07;pointer-events:none;filter:grayscale(1) brightness(2)}
+  .b-ust-ic{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(16px,4vw,56px);padding-block:clamp(28px,5vw,56px)}
+  .b-geri{color:rgba(255,255,255,.75);text-decoration:none;font-weight:600;font-size:15px}
+  .b-geri:hover{color:#fff}
+  .s-etiket{color:#F2C94C;margin-top:18px}
+  h1{font-style:italic;font-size:clamp(56px,10vw,128px);line-height:.9;letter-spacing:-.01em;margin:10px 0 14px;color:#fff}
+  .b-soz{max-width:46ch;font-weight:500;font-size:clamp(16px,1.6vw,19px);opacity:.9}
+  .b-serit{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .b-serit li{border:2px solid rgba(255,255,255,.22);border-radius:var(--k-m);padding:8px 14px;font-size:15px;font-weight:600;background:rgba(0,0,0,.12)}
+  .b-serit b{font:italic 800 24px/1 var(--f-b);color:#F2C94C;margin-right:4px}
+  .b-kupa{height:clamp(260px,34vw,440px);width:auto;filter:drop-shadow(0 24px 40px rgba(0,0,0,.45));animation:b-suz 6s ease-in-out infinite}
+  @keyframes b-suz{50%{transform:translateY(-10px)}}
+  @media (prefers-reduced-motion:reduce){.b-kupa{animation:none}}
+
+  .b-izgara{display:grid;grid-template-columns:minmax(0,620px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;padding-block:clamp(28px,5vw,64px) clamp(56px,9vw,110px)}
+  .b-form{max-width:none}
+  .b-etiket{display:flex;justify-content:space-between;gap:10px}
+  .b-etiket small{font-weight:600;color:var(--bordo)}
+  .b-etiket small.b-tamam{color:#1E7A3C}
+  .b-onay{display:flex !important;grid-template-columns:none;align-items:flex-start;gap:10px;font-weight:500 !important}
+  .b-onay input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--bordo)}
+  .b-yan{display:grid;gap:18px;position:sticky;top:96px}
+  .b-yan h2{font-style:italic;font-size:clamp(30px,3.4vw,44px)}
+  .b-adim{display:grid;gap:12px;counter-reset:a}
+  .b-adim li{counter-increment:a;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}
+  .b-adim li::before{content:counter(a);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--bordo);color:#fff;font:italic 800 20px/1 var(--f-b)}
+  .b-kural{border:2px solid var(--gri);border-radius:var(--k-l);padding:12px 16px}
+  .b-kural summary{cursor:pointer;font-weight:700}
+  .b-kural ol{list-style:decimal;padding-left:20px;margin-top:10px;display:grid;gap:6px;font-size:15px}
+  .b-kapali{grid-column:1 / -1;display:grid;gap:12px;justify-items:start;max-width:620px}
+  .b-kapali h2{font-style:italic;font-size:clamp(30px,4vw,48px)}
+
+  @media (max-width:800px){
+    .b-ust-ic{grid-template-columns:minmax(0,1fr) auto}
+    .b-kupa{height:clamp(150px,40vw,240px)}
+    .b-izgara{grid-template-columns:minmax(0,1fr)}
+    .b-yan{position:static;order:-1}
+  }
+  @media (max-width:480px){
+    .b-ust-ic{grid-template-columns:minmax(0,1fr) 92px}
+    .b-kupa{height:auto;width:92px;align-self:end}
+  }
+}

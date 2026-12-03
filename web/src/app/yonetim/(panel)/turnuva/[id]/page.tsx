@@ -2,15 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { yetkiGerekli } from "@/lib/yetki";
 import { waNumara } from "@/lib/islem";
+import { SITE_URL } from "@/lib/site";
 import {
   ASAMA_AD, DURUM_AD, GRUP_HARF, MEVKILER, SINIFLAR, SIRALI_ASAMA, basvurular, elemeKuraKaydi, kazanan, oynandi, oyuncuGizli, puanDurumu, renkGecerli, tarihYaz, turnuvaPanel, yerelDeger,
   type Gol, type Kart, type Mac, type Oyuncu, type OyuncuGizli, type Takim,
 } from "@/lib/turnuva";
 import TurnuvaFormu from "../TurnuvaFormu";
 import LogoYukle from "../LogoYukle";
+import MvpFormu from "../MvpFormu";
 import PaylasDugmesi from "@/app/turnuva/PaylasDugmesi";
+import Agac from "@/app/turnuva/Agac";
+import "@/app/turnuva/turnuva.css";
 import {
-  basvuruOnaylaAction, basvuruReddetAction, elemeOlusturAction, golEkleAction, golSilAction, grupFiksturuAction,
+  basvuruAcKapatAction, basvuruOnaylaAction, basvuruReddetAction, elemeOlusturAction, golEkleAction, golSilAction, grupFiksturuAction,
   kadroTopluAction, kartEkleAction, kartSilAction, kuraCekAction, macKaydetAction, oyuncuEkleAction, oyuncuGuncelleAction, oyuncuSilAction,
   takimEkleAction, takimGuncelleAction, takimSilAction, turnuvaSilAction, elemeKuraCekAction,
 } from "../islemler";
@@ -63,12 +67,25 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
       <section className="y-kart">
         <details className="y-ac">
           <summary>Turnuva bilgileri ve kurallar</summary>
-          <div style={{ marginTop: 14 }}><TurnuvaFormu varsayilan={{ ...t }} /></div>
+          <div style={{ marginTop: 14 }}><TurnuvaFormu key={`${t.basvuru_acik}-${t.aktif}-${t.durum}`} varsayilan={{ ...t }} /></div>
         </details>
       </section>
 
       <section className="y-kart" id="basvurular">
-        <h2>Başvurular {bekleyen.length > 0 && <span className="y-rozet kirmizi">{bekleyen.length} bekliyor</span>}</h2>
+        <div className="y-baslik">
+          <h2>Başvurular {bekleyen.length > 0 && <span className="y-rozet kirmizi">{bekleyen.length} bekliyor</span>}</h2>
+          <div className="y-dugmeler">
+            {/* Derin, 2026-12-01: IYTE Cup basvurusu siteden; Instagram'a /turnuva/basvuru baglantisi konur */}
+            <form action={basvuruAcKapatAction}>
+              <input type="hidden" name="turnuva_id" value={T} />
+              <input type="hidden" name="ac" value={t.basvuru_acik ? "" : "on"} />
+              <button className={t.basvuru_acik ? "y-btn ikincil kucuk" : "y-btn kucuk"} type="submit">{t.basvuru_acik ? "Başvuruları kapat" : "Başvuruları aç"}</button>
+            </form>
+            {t.basvuru_acik && <Link className="y-btn ikincil kucuk" href="/turnuva/basvuru" target="_blank">Başvuru sayfası ↗</Link>}
+            {bv.length > 0 && <a className="y-btn ikincil kucuk" href={`/yonetim/turnuva/${T}/basvuru-excel`}>Excel indir</a>}
+          </div>
+        </div>
+        {t.basvuru_acik && <p className="y-soluk">Başvurular açık. Instagram/WhatsApp için bağlantı: <strong>{SITE_URL}/turnuva/basvuru</strong></p>}
         {bv.length === 0 ? <p className="y-bos">Başvuru yok.{!t.basvuru_acik && " Başvurular kapalı."}</p> : (
           <div className="y-tablo-kap">
             <table className="y-tablo">
@@ -190,8 +207,16 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
         </div>
         {/* ELEME AGACI: iki ayri yol. (1) Kura: 1.ler ile baska grubun 2.leri rastgele eslesir, cekim canli ekranda oynatilir.
             (2) Sabit: A1-B2, C1-D2 ... Ikisi de mevcut eleme maclarini silip agaci bastan kurar. */}
+        {/* Derin, 2026-12-01 ("bu da olmamis", panel Maclar ekran goruntusu): eleme adimlari karisik duruyordu.
+            Simdi: durum satiri + ana yol (eleme kurasi) acik; sabit eslesme "gelismis"; kurulan agac gorsel olarak panelde. */}
         <div className="y-eleme">
-          <details className="y-ac" id="eleme-kura">
+          <p className="y-eleme-durum">
+            <strong>Eleme turu</strong>
+            {grupMac.length > 0 ? <span className={grupEksik === 0 ? "y-rozet yesil" : "y-rozet sari"}>Grup maçları {grupMac.length - grupEksik}/{grupMac.length}</span> : <span className="y-rozet gri">Grup fikstürü yok</span>}
+            <span className={elemeKura.kura ? "y-rozet yesil" : "y-rozet gri"}>{elemeKura.kura ? `Eleme kurası çekildi${elemeKura.zaman ? ` · ${tarihYaz(elemeKura.zaman)}` : ""}` : elemeMac.length ? "Ağaç sabit eşleşmeyle kuruldu" : "Eleme kurası çekilmedi"}</span>
+            {elemeMac.length > 0 && <span className="y-rozet gri">Eleme maçları {elemeOynananSay}/{elemeMac.length} sonuçlu</span>}
+          </p>
+          <details className="y-ac" id="eleme-kura" open={elemeMac.length === 0}>
             <summary>Eleme kurası çek <span className="y-soluk">(1.ler – başka grubun 2.leri, kura ile)</span></summary>
             <form action={elemeKuraCekAction} className="y-form" style={{ marginTop: 8 }}>
               <input type="hidden" name="turnuva_id" value={T} />
@@ -208,7 +233,7 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
             </form>
           </details>
           <details className="y-ac">
-            <summary>Sabit eşleşmeyle oluştur <span className="y-soluk">(sıralamadan otomatik: A1–B2, C1–D2 …, kurasız)</span></summary>
+            <summary className="y-soluk">Gelişmiş: kurasız sabit eşleşme <span className="y-soluk">(A1–B2, C1–D2 …)</span></summary>
             <form action={elemeOlusturAction} className="y-form" style={{ marginTop: 8 }}>
               <input type="hidden" name="turnuva_id" value={T} />
               <span className="y-soluk">Kura çekilmez; eşleşme grup sırasına göre sabittir. Kayıtlı eleme kurası varsa silinir.</span>
@@ -219,6 +244,12 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
             </form>
           </details>
         </div>
+        {elemeMac.length > 0 && (
+          <details className="y-ac" open>
+            <summary>Eleme ağacı <span className="y-soluk">(sitede görünen hâli; maça dokun, aşağıda düzenle)</span></summary>
+            <div className="t-tur y-agac"><Agac maclar={elemeMac} takimlar={takimlar} panel /></div>
+          </details>
+        )}
         {puan.size > 0 && (
           <details className="y-ac">
             <summary>Puan durumu ve paylaşım</summary>
@@ -331,6 +362,12 @@ function MacKarti({ m, T, takimlar, oyuncular, goller, kartlar }: { m: Mac; T: n
         </div>
       </form>
       {m.ev_id !== null && m.dep_id !== null && (
+        <details className="y-ac" open={oynandi(m) && m.mvp_id === null && !m.mvp_ad}>
+          <summary>⭐ Maçın oyuncusu{mvpAdi(m, oyuncular) ? <>: <strong>{mvpAdi(m, oyuncular)}</strong></> : <span className="y-soluk"> (işaretlenmedi)</span>}</summary>
+          <div style={{ marginTop: 8 }}><MvpFormu m={m} T={T} takimlar={takimlar} oyuncular={oyuncular} /></div>
+        </details>
+      )}
+      {m.ev_id !== null && m.dep_id !== null && (
         <details className="y-ac">
           <summary>Goller ({goller.length})</summary>
           <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
@@ -383,6 +420,8 @@ function MacKarti({ m, T, takimlar, oyuncular, goller, kartlar }: { m: Mac; T: n
     </div>
   );
 }
+
+const mvpAdi = (m: Mac, oyuncular: Oyuncu[]) => (m.mvp_id !== null ? oyuncular.find((o) => o.id === m.mvp_id)?.ad ?? "" : m.mvp_ad);
 
 function TakimSec({ ad, deger, takimlar }: { ad: string; deger: number | null; takimlar: Takim[] }) {
   return (

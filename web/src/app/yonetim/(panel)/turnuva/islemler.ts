@@ -290,6 +290,32 @@ export async function macKaydetAction(f: FormData) {
   bitir(ETIKET.turnuva);
 }
 
+// Macin oyuncusu: "mvp" = "o:<oyuncuId>" (iki takimdan birinin kadrosu) ya da "" + serbest "mvp_ad". Ikisi de bossa isaret kalkar.
+export async function mvpKaydetAction(f: FormData) {
+  await yetkiGerekli();
+  const id = kimlik(f);
+  const tid = kimlik(f, "turnuva_id");
+  const hedef = donus(f);
+  const bolum = hedef ? "" : `mac-${id}`;
+  const sql = await db();
+  const [m] = await sql<{ ev_id: number | null; dep_id: number | null }[]>`select ev_id, dep_id from mac where id = ${id} and turnuva_id = ${tid}`;
+  if (!m) geri(tid, "Maç bulunamadı.", "", hedef);
+  if (m.ev_id === null || m.dep_id === null) geri(tid, "Maçın iki takımı da belli olmalı.", bolum, hedef);
+  const sec = String(f.get("mvp") ?? "");
+  let mvpId: number | null = null;
+  let mvpAd = metin(f, "mvp_ad", 60);
+  if (sec) {
+    const n = /^o:(\d+)$/.exec(sec)?.[1];
+    const [o] = n ? await sql<{ id: number; ad: string }[]>`select id, ad from oyuncu where id = ${Number(n)} and takim_id in (${m.ev_id}, ${m.dep_id})` : [];
+    if (!o) geri(tid, "Maçın oyuncusu bu iki takımın kadrosundan olmalı.", bolum, hedef);
+    mvpId = o.id;
+    mvpAd = "";
+  }
+  await sql`update mac set mvp_id = ${mvpId}, mvp_ad = ${mvpAd} where id = ${id}`;
+  bitir(ETIKET.turnuva);
+  if (hedef) redirect(hedef);
+}
+
 // Gol: "kim" = "o:<oyuncuId>" (kadrodan) ya da "t:<takimId>" + serbest "oyuncu" adi.
 // "asist" = "a:<oyuncuId>" ya da "" + serbest "asist_ad". Asist golu atanla ayni takimdan olmali.
 export async function golEkleAction(f: FormData) {
@@ -488,15 +514,33 @@ export async function oyuncuSilAction(f: FormData) {
 }
 
 // BASVURULAR
+// Basvurulari tek tusla ac/kapat (turnuva bilgileri formuna girmeden)
+export async function basvuruAcKapatAction(f: FormData) {
+  await yetkiGerekli();
+  const tid = kimlik(f, "turnuva_id");
+  const sql = await db();
+  await sql`update turnuva set basvuru_acik = ${f.get("ac") === "on"} where id = ${tid}`;
+  bitir(ETIKET.turnuva);
+}
+
 export async function basvuruOnaylaAction(f: FormData) {
   await yetkiGerekli();
   const id = kimlik(f);
   const tid = kimlik(f, "turnuva_id");
   const sql = await db();
-  const [b] = await sql<{ takim_ad: string }[]>`select takim_ad from basvuru where id = ${id} and turnuva_id = ${tid} and durum = 'bekliyor'`;
+  const [b] = await sql<{ takim_ad: string; oyuncular: string }[]>`select takim_ad, oyuncular from basvuru where id = ${id} and turnuva_id = ${tid} and durum = 'bekliyor'`;
   if (!b) geri(tid, "Başvuru bulunamadı ya da zaten işlenmiş.", "basvurular");
-  const r = await sql`insert into takim (turnuva_id, ad) values (${tid}, ${b.takim_ad}) on conflict (turnuva_id, ad) do nothing returning id`;
+  const r = await sql<{ id: number }[]>`insert into takim (turnuva_id, ad) values (${tid}, ${b.takim_ad}) on conflict (turnuva_id, ad) do nothing returning id`;
   if (!r.length) geri(tid, `"${b.takim_ad}" adında takım zaten var; önce takım adını düzelt.`, "basvurular");
+  // Basvurudaki kadro takima aktarilir (denetim 2026-12-03: onaylanan takim 0 oyuncuyla aciliyordu).
+  // Satir bicimleri: "Ad Soyad, 10", "Ad Soyad - 10", "10 Ad Soyad" ya da yalniz ad.
+  const kadro = b.oyuncular.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 40).map((x) => {
+    const son = /^(.+?)\s*[,;\-–]\s*(\d{1,2})$/.exec(x);
+    const bas = /^(\d{1,2})\s*[.)\-–:]?\s+(.+)$/.exec(x);
+    const [ad, no] = son ? [son[1], son[2]] : bas ? [bas[2], bas[1]] : [x, null];
+    return { takim_id: r[0].id, ad: ad.slice(0, 60), numara: no === null ? null : Number(no) };
+  }).filter((o) => o.ad.length >= 2);
+  if (kadro.length) await sql`insert into oyuncu ${sql(kadro, "takim_id", "ad", "numara")}`;
   await sql`update basvuru set durum = 'onaylandi' where id = ${id}`;
   bitir(ETIKET.turnuva);
 }

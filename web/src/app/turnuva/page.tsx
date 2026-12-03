@@ -5,11 +5,10 @@ import UstMenu from "@/components/UstMenu";
 import AltKisim from "@/components/AltKisim";
 import { OG_BASE, SITE_AD } from "@/lib/site";
 import {
-  ASAMA_AD, DURUM_AD, MEVKI_KISA, SIRALI_ASAMA, asistKralligi, elemeKuraKaydi, golKralligi, kazanan, oynandi, oyuncuBul, oyuncuIstatistik, puanDurumu, tarihYaz, turnuvaVerisi,
+  ASAMA_AD, DURUM_AD, MEVKI_KISA, SIRALI_ASAMA, asistKralligi, basvuruTurnuvasi, macinOyuncusu, macinOyuncusuSayilari, elemeKuraKaydi, golKralligi, kazanan, oynandi, oyuncuBul, oyuncuIstatistik, puanDurumu, tarihYaz, turnuvaVerisi,
   type Gol, type Kart, type Mac, type Oyuncu, type Takim,
 } from "@/lib/turnuva";
 import Agac from "./Agac";
-import BasvuruFormu from "./BasvuruFormu";
 import CanliYenile from "./CanliYenile";
 import PaylasDugmesi from "./PaylasDugmesi";
 import TakimRozet, { TakimAdi } from "./TakimRozet";
@@ -29,28 +28,56 @@ export async function generateMetadata(_: unknown, parent: ResolvingMetadata): P
 export default async function Page() {
   const v = await turnuvaVerisi();
   const elemeKura = v ? !!(await elemeKuraKaydi(v.turnuva.id)).kura : false;
+  const bt = await basvuruTurnuvasi();
   return (
     <div className="s-sayfa t-tur">
       <UstMenu />
-      <main>{v ? <Icerik v={v} elemeKura={elemeKura} /> : <Bos />}</main>
+      <main>{v ? <Icerik v={v} elemeKura={elemeKura} bt={bt} /> : <Bos bt={bt} />}</main>
       <AltKisim />
     </div>
   );
 }
 
-function Bos() {
+type BT = Awaited<ReturnType<typeof basvuruTurnuvasi>>;
+
+// Turnuva girisinin arkasinda Derin'in kupasi ve 2 boyutlu turnuva logosu (Derin, 2026-12-01)
+function KupaArka() {
   return (
-    <section className="s-giris kap">
+    <div className="t-kupalar" aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="t-kupa-iz" src="/img/kupa/kupa-2d.webp" alt="" width={476} height={900} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="t-kupa" src="/img/kupa/kupa.webp" alt="" width={472} height={900} fetchPriority="high" />
+    </div>
+  );
+}
+
+// Basvurusu acik turnuva varsa (vitrindekinden bagimsiz) basvuru sayfasina cagri
+function BasvuruKarti({ bt }: { bt: NonNullable<BT> }) {
+  return (
+    <Link className="t-bkart" href="/turnuva/basvuru">
+      <span className="t-bkart-et">Başvurular açık</span>
+      <b>{bt.ad}{bt.sezon ? ` ${bt.sezon}` : ""}</b>
+      <span>{bt.basvuru} / {bt.kontenjan} takım başvurdu · Takımını yaz →</span>
+    </Link>
+  );
+}
+
+function Bos({ bt }: { bt: BT }) {
+  return (
+    <section className="s-giris kap t-giris">
+      <KupaArka />
       <p className="s-etiket">Turnuva</p>
       <h1>İYTE Cup</h1>
-      <p className="s-soz">Yeni turnuva yakında duyurulacak. Takımını şimdiden toplamaya başla.</p>
+      <p className="s-soz">{bt ? "Başvurular açık. Takımını topla, kadronu yaz." : "Yeni turnuva yakında duyurulacak. Takımını şimdiden toplamaya başla."}</p>
+      {bt && <BasvuruKarti bt={bt} />}
     </section>
   );
 }
 
 type V = NonNullable<Awaited<ReturnType<typeof turnuvaVerisi>>>;
 
-function Icerik({ v, elemeKura }: { v: V; elemeKura: boolean }) {
+function Icerik({ v, elemeKura, bt }: { v: V; elemeKura: boolean; bt: BT }) {
   const { turnuva: t, takimlar, maclar, goller, oyuncular, kartlar } = v;
   const ad = new Map(takimlar.map((k) => [k.id, k]));
   const puan = puanDurumu(takimlar, maclar);
@@ -65,6 +92,9 @@ function Icerik({ v, elemeKura }: { v: V; elemeKura: boolean }) {
   const toplamGol = maclar.reduce((s, m) => s + (m.ev_gol ?? 0) + (m.dep_gol ?? 0), 0);
   const grupSay = puan.size || Math.max(1, Math.round(t.kontenjan / 4));
   const asamalar = SIRALI_ASAMA.filter((a) => maclar.some((m) => m.asama === a));
+  // Macin oyuncusu (Derin, 2026-12-01): en yeni mac ustte; sayilar en cok secilenler
+  const mvpMaclar = maclar.filter((m) => macinOyuncusu(m, oyuncular)).sort((a, b) => (b.zaman ?? "").localeCompare(a.zaman ?? "") || b.id - a.id);
+  const mvpSay = macinOyuncusuSayilari(maclar, oyuncular).slice(0, 5);
 
   return (
     <>
@@ -86,7 +116,8 @@ function Icerik({ v, elemeKura }: { v: V; elemeKura: boolean }) {
         </section>
       )}
 
-      <section className="s-giris kap">
+      <section className="s-giris kap t-giris">
+        <KupaArka />
         <p className="s-etiket">Turnuva · {t.sezon}</p>
         <h1>{t.ad}</h1>
         <p><span className={`rozet d-${t.durum}`}>{DURUM_AD[t.durum]}</span></p>
@@ -101,8 +132,10 @@ function Icerik({ v, elemeKura }: { v: V; elemeKura: boolean }) {
         <div className="s-dugme">
           {eleme.length > 0 && <a className="btn" href="#agac">Eleme ağacı</a>}
           {puan.size > 0 && <a className="btn iki" href="#gruplar">Gruplar</a>}
-          {t.basvuru_acik && <a className="btn iki" href="#basvuru">Takımını yaz</a>}
+          {mvpMaclar.length > 0 && <a className="btn iki" href="#macin-oyuncusu">Maçın oyuncusu</a>}
+          {bt && <Link className="btn iki" href="/turnuva/basvuru">Takımını yaz</Link>}
         </div>
+        {bt && bt.id !== t.id && <BasvuruKarti bt={bt} />}
       </section>
 
       {t.durum === "bitti" && sampiyon && (
@@ -183,10 +216,53 @@ function Icerik({ v, elemeKura }: { v: V; elemeKura: boolean }) {
             <details key={a} className="asama" open={a === asamalar[asamalar.length - 1]}>
               <summary>{ASAMA_AD[a]}<small>{maclar.filter((m) => m.asama === a).length} maç</small></summary>
               <ol className="maclar">
-                {maclar.filter((m) => m.asama === a).map((m) => <MacSatiri key={m.id} m={m} ad={ad} goller={goller.filter((g) => g.mac_id === m.id)} />)}
+                {maclar.filter((m) => m.asama === a).map((m) => <MacSatiri key={m.id} m={m} ad={ad} goller={goller.filter((g) => g.mac_id === m.id)} mvp={macinOyuncusu(m, oyuncular)?.ad} />)}
               </ol>
             </details>
           ))}
+        </section>
+      )}
+
+      {mvpMaclar.length > 0 && (
+        <section className="s-bolum kap" id="macin-oyuncusu">
+          <h2>Maçın oyuncusu</h2>
+          <p className="s-aciklama">Her maçın en iyisi organizasyon tarafından seçilir. Oyuncuya dokun, turnuva istatistiklerini gör.</p>
+          {mvpSay.length > 0 && mvpSay[0].n > 1 && (
+            <ol className="mvp-ust" aria-label="En çok maçın oyuncusu seçilenler">
+              {mvpSay.map((x, i) => (
+                <li key={(x.oyuncu?.id ?? x.ad) + String(i)}>
+                  <span className="mvp-sira">{i + 1}</span>
+                  {x.oyuncu ? <Link className="tk-bag" href={`/turnuva/oyuncu/${x.oyuncu.id}`}>{x.ad}</Link> : <span>{x.ad}</span>}
+                  {x.takim_id !== null && <TakimRozet t={ad.get(x.takim_id)} boy={20} />}
+                  <b>⭐ {x.n}</b>
+                </li>
+              ))}
+            </ol>
+          )}
+          <ul className="mvp-l">
+            {mvpMaclar.slice(0, 24).map((m) => {
+              const x = macinOyuncusu(m, oyuncular)!;
+              const tk = x.takim_id !== null ? ad.get(x.takim_id) : undefined;
+              return (
+                <li key={m.id} className="mvp-k">
+                  <span className="mvp-foto">
+                    {x.oyuncu?.foto_v ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`/turnuva/oyuncu/${x.oyuncu.id}/foto?v=${x.oyuncu.foto_v}`} alt="" width={56} height={56} loading="lazy" />
+                    ) : <b>{x.oyuncu?.numara ?? "⭐"}</b>}
+                  </span>
+                  <span className="mvp-y">
+                    <small>{m.asama === "grup" ? `${m.grup} Grubu` : ASAMA_AD[m.asama]}{m.zaman ? ` · ${tarihYaz(m.zaman, true)}` : ""}</small>
+                    {x.oyuncu ? <Link className="mvp-ad" href={`/turnuva/oyuncu/${x.oyuncu.id}`}>{x.ad}</Link> : <span className="mvp-ad">{x.ad}</span>}
+                    {tk && <span className="mvp-tk"><TakimRozet t={tk} boy={16} />{tk.ad}</span>}
+                  </span>
+                  <Link className="mvp-mac" href={`/turnuva/mac/${m.id}`} aria-label={`${ad.get(m.ev_id!)?.ad} – ${ad.get(m.dep_id!)?.ad} maçı`}>
+                    <span>{ad.get(m.ev_id!)?.ad}</span><b>{oynandi(m) ? `${m.ev_gol}–${m.dep_gol}` : "–"}</b><span>{ad.get(m.dep_id!)?.ad}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
 
@@ -214,10 +290,10 @@ function Icerik({ v, elemeKura }: { v: V; elemeKura: boolean }) {
 
       <section className="s-bolum kap" id="basvuru">
         <h2>Başvuru</h2>
-        {t.basvuru_acik ? (
+        {bt ? (
           <>
             <p className="s-aciklama">Takımını yaz; kaptanın okul e-postası (@std.iyte.edu.tr ya da @iyte.edu.tr) zorunlu. Başvurun onaylanınca seninle iletişime geçeriz.</p>
-            <BasvuruFormu />
+            <BasvuruKarti bt={bt} />
           </>
         ) : (
           <p className="s-kart kapali">Başvurular şu an kapalı. Yeni turnuva duyurusu için Instagram&apos;ı takip et.</p>
@@ -236,7 +312,7 @@ function Icerik({ v, elemeKura }: { v: V; elemeKura: boolean }) {
   );
 }
 
-function MacSatiri({ m, ad, goller }: { m: Mac; ad: Map<number, Takim>; goller: Gol[] }) {
+function MacSatiri({ m, ad, goller, mvp }: { m: Mac; ad: Map<number, Takim>; goller: Gol[]; mvp?: string }) {
   const k = kazanan(m);
   const tk = (id: number | null) => (id === null ? undefined : ad.get(id));
   const yaz = (l: Gol[]) => l.map((g) => `${g.oyuncu}${g.dakika ? ` ${g.dakika}'` : ""}`).join(", ");
@@ -252,6 +328,7 @@ function MacSatiri({ m, ad, goller }: { m: Mac; ad: Map<number, Takim>; goller: 
       </Link>
       <span className={"dep" + (k !== null && k === m.dep_id ? " galip" : "")}><TakimAdi t={tk(m.dep_id)} boy={20} /></span>
       <span className="mac-paylas">{oynandi(m) && m.ev_id !== null && m.dep_id !== null && <PaylasDugmesi yol={`/turnuva/gorsel/mac/${m.id}`} dosya={`mac-${m.id}`} etiket="" sinif="paylas ikon" />}</span>
+      {mvp && <span className="mac-mvp-s">⭐ Maçın oyuncusu: <b>{mvp}</b></span>}
       {goller.length > 0 && (
         <span className="mac-goller"><span>{yaz(evG)}</span><span>{yaz(depG)}</span></span>
       )}

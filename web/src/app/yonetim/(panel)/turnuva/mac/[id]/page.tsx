@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { yetkiGerekli } from "@/lib/yetki";
 import { ASAMA_AD, turnuvaPanel } from "@/lib/turnuva";
 import CanliPanel from "./CanliPanel";
+import MvpFormu from "../../MvpFormu";
 
 export const metadata = { title: "Canlı maç" };
 
@@ -48,6 +49,12 @@ export default async function CanliMac({ params, searchParams }: Props) {
           goller={v.goller.filter((g) => g.mac_id === m.id)}
           kartlar={v.kartlar.filter((x) => x.mac_id === m.id)}
         />
+      )}
+      {ev && dep && (
+        <section className="y-kart">
+          <h2>⭐ Maçın oyuncusu</h2>
+          <MvpFormu m={m} T={v.turnuva.id} takimlar={v.takimlar} oyuncular={v.oyuncular} don={`/yonetim/turnuva/mac/${m.id}`} />
+        </section>
       )}
     </>
   );

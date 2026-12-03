@@ -88,6 +88,9 @@
 
   /* Eleme agaci secenekleri (kura / sabit) Maclar basliginin altinda, tam genislikte */
   .y-eleme { display: grid; gap: 10px; padding: 12px; border: 1px dashed var(--y-cizgi); border-radius: var(--k-m); }
+  .y-eleme-durum { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+  .y-agac { margin-top: 10px; background: transparent; }
+  .y-agac a { text-decoration: none; color: inherit; }
 
   @media (max-width: 860px) {
     /* minmax(0, 1fr): "1fr" icerigin en kucuk genisligine (genis tablolar) kadar buyuyup sayfayi ekrandan tasiriyordu;
