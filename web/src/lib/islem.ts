@@ -25,7 +25,15 @@ export function telefonNormal(t: string) {
   if (r.startsWith("0") && r.length === 11) r = r.slice(1);
   return r;
 }
-export const telefonGecerliMi = (t: string) => /^5\d{9}$/.test(telefonNormal(t));
+// Gecerli cep numarasi: 5 ile baslar, operator hanesi gercek (50x/51x/53x/54x/55x/56x). Uydurma numaralar
+// (Derin, 2026-12-02: "random numara girip randevu alabiliyorlar") elenir: ayni rakamin 6+ tekrari, duz sayma dizileri.
+export const telefonGecerliMi = (t: string) => {
+  const r = telefonNormal(t);
+  if (!/^5[013456]\d{8}$/.test(r)) return false;
+  if (/(\d)\1{5,}/.test(r)) return false;
+  if (/(0123456|1234567|2345678|3456789|9876543|8765432|7654321|6543210)/.test(r)) return false;
+  return true;
+};
 // wa.me icin uluslararasi bicim
 export const waNumara = (t: string) => "90" + telefonNormal(t);
 

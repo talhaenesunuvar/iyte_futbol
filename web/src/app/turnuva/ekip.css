@@ -45,4 +45,13 @@
     .ek-kart{grid-template-columns:1fr;justify-items:start}
     .ek-tablo .gizle-m{display:none}
   }
+  /* Puan cezalari (Derin, 2026-12-09) */
+  .ek-ceza-d{margin-top:10px}
+  .ek-ceza-d .ceza-d{font-size:14px;padding:6px 12px;margin-left:0;min-height:32px;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+  .ek-sayi .ek-ceza{border-color:var(--bordo)}
+  .ek-sayi .ek-ceza dd{color:var(--bordo)}
+  .ek-cezalar{display:grid;gap:8px;margin-top:12px;max-width:720px}
+  .ek-cezalar li{display:grid;gap:2px;padding:12px 16px;border-left:4px solid var(--bordo);border-radius:var(--k-m);background:var(--acik);overflow-wrap:anywhere}
+  .ek-cezalar b{font:italic 800 20px/1.1 var(--f-b);color:var(--bordo)}
+  .ek-cezalar small{font-size:13px;opacity:.65}
 }

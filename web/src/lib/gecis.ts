@@ -15,6 +15,18 @@ export async function gecisler(sql: postgres.Sql) {
   await gecisV7(sql);
   await gecisV8(sql);
   await gecisV9(sql);
+  await gecisV10(sql);
+}
+
+// V10 (2026-12-09, Derin 4 Aralik: "koy sahasi konumu" 38.333046, 26.640770). Konum ayari hic girilmemisse yazilir;
+// panelden girilmis bir konum varsa dokunulmaz. Koy Sahasi sayfasinda harita + "Google Haritalar'da ac" dugmesi cikar.
+async function gecisV10(sql: postgres.Sql) {
+  const ilk = await sql`insert into ayar (anahtar, deger) values ('gecis_v10', now()::text) on conflict do nothing returning anahtar`;
+  if (!ilk.length) return;
+  const satir = await sql<{ anahtar: string; deger: string }[]>`select anahtar, deger from ayar where anahtar in ('koy_harita', 'koy_konum')`;
+  if (satir.some((s) => s.deger.trim() !== "")) return;
+  await sql`insert into ayar (anahtar, deger) values ('koy_harita', '38.333046, 26.640770') on conflict (anahtar) do update set deger = excluded.deger`;
+  await sql`insert into ayar (anahtar, deger) values ('koy_konum', '38.333046,26.640770') on conflict (anahtar) do update set deger = excluded.deger`;
 }
 
 // V9 (2026-12-03, Derin: "basvuru formu olusturalim, iyte cup icin siteden basvursunlar, postu videoyu ayarladim").

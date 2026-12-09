@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { yetkiGerekli } from "@/lib/yetki";
@@ -5,18 +6,19 @@ import { waNumara } from "@/lib/islem";
 import { SITE_URL } from "@/lib/site";
 import {
   ASAMA_AD, DURUM_AD, GRUP_HARF, MEVKILER, SINIFLAR, SIRALI_ASAMA, basvurular, elemeKuraKaydi, kazanan, oynandi, oyuncuGizli, puanDurumu, renkGecerli, tarihYaz, turnuvaPanel, yerelDeger,
-  type Gol, type Kart, type Mac, type Oyuncu, type OyuncuGizli, type Takim,
+  FORMA_DURUM_AD, type Basvuru, type FormaDurumu, type Gol, type Kart, type Mac, type Oyuncu, type OyuncuGizli, type Takim,
 } from "@/lib/turnuva";
 import TurnuvaFormu from "../TurnuvaFormu";
 import LogoYukle from "../LogoYukle";
 import MvpFormu from "../MvpFormu";
+import OnayliDugme from "@/components/OnayliDugme";
 import PaylasDugmesi from "@/app/turnuva/PaylasDugmesi";
 import Agac from "@/app/turnuva/Agac";
 import "@/app/turnuva/turnuva.css";
 import {
   basvuruAcKapatAction, basvuruOnaylaAction, basvuruReddetAction, elemeOlusturAction, golEkleAction, golSilAction, grupFiksturuAction,
   kadroTopluAction, kartEkleAction, kartSilAction, kuraCekAction, macKaydetAction, oyuncuEkleAction, oyuncuGuncelleAction, oyuncuSilAction,
-  takimEkleAction, takimGuncelleAction, takimSilAction, turnuvaSilAction, elemeKuraCekAction,
+  takimEkleAction, takimGuncelleAction, takimSilAction, turnuvaSilAction, elemeKuraCekAction, cezaEkleAction, cezaKaldirAction,
 } from "../islemler";
 import { elemeOynanan, elemeTorbalari } from "@/lib/eleme-kura";
 
@@ -32,11 +34,11 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
   if (!v) notFound();
   const hataH = (await searchParams).hata;
   const hata = Array.isArray(hataH) ? hataH[0] : hataH;
-  const { turnuva: t, takimlar, maclar, goller, oyuncular, kartlar } = v;
+  const { turnuva: t, takimlar, maclar, goller, oyuncular, kartlar, cezalar } = v;
   const gizli = await oyuncuGizli(id);
   const bv = await basvurular(id);
   const bekleyen = bv.filter((b) => b.durum === "bekliyor");
-  const puan = puanDurumu(takimlar, maclar);
+  const puan = puanDurumu(takimlar, maclar, cezalar);
   const grupMac = maclar.filter((m) => m.asama === "grup");
   const elemeMac = maclar.filter((m) => m.asama !== "grup");
   const asamalar = SIRALI_ASAMA.filter((a) => maclar.some((m) => m.asama === a));
@@ -87,29 +89,8 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
         </div>
         {t.basvuru_acik && <p className="y-soluk">Başvurular açık. Instagram/WhatsApp için bağlantı: <strong>{SITE_URL}/turnuva/basvuru</strong></p>}
         {bv.length === 0 ? <p className="y-bos">Başvuru yok.{!t.basvuru_acik && " Başvurular kapalı."}</p> : (
-          <div className="y-tablo-kap">
-            <table className="y-tablo">
-              <thead><tr><th>Takım</th><th>Kaptan</th><th>İletişim</th><th>Oyuncular</th><th>Durum</th><th></th></tr></thead>
-              <tbody>
-                {bv.map((b) => (
-                  <tr key={b.id}>
-                    <td><strong>{b.takim_ad}</strong></td>
-                    <td>{b.kaptan}</td>
-                    <td><a href={`https://wa.me/${waNumara(b.telefon)}`} target="_blank" rel="noopener noreferrer">{b.telefon}</a><br /><span className="y-soluk">{b.eposta}</span></td>
-                    <td><details><summary className="y-soluk">{b.oyuncular.split("\n").filter(Boolean).length} oyuncu</summary><pre style={{ whiteSpace: "pre-wrap", font: "inherit", margin: 0 }}>{b.oyuncular}</pre></details></td>
-                    <td><span className={`y-rozet ${b.durum === "bekliyor" ? "sari" : b.durum === "onaylandi" ? "yesil" : "gri"}`}>{b.durum === "bekliyor" ? "Bekliyor" : b.durum === "onaylandi" ? "Onaylandı" : "Reddedildi"}</span></td>
-                    <td className="sag">
-                      {b.durum === "bekliyor" && (
-                        <div className="y-dugmeler" style={{ justifyContent: "flex-end" }}>
-                          <form action={basvuruOnaylaAction}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="turnuva_id" value={T} /><button className="y-btn kucuk" type="submit">Onayla</button></form>
-                          <form action={basvuruReddetAction}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="turnuva_id" value={T} /><button className="y-btn tehlike kucuk" type="submit">Reddet</button></form>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div style={{ display: "grid", gap: 10 }}>
+            {bv.map((b) => <BasvuruKarti key={b.id} b={b} T={T} />)}
           </div>
         )}
       </section>
@@ -170,6 +151,52 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* PUAN CEZALARI (Derin, 2026-12-09): puan durumunda takimin puanindan dusulur; sitede takimin yaninda bordo
+          isaret cikar, dokununca sebep gorunur. Eleme kurasi/sabit eslesme de cezali siralamayi kullanir. */}
+      <section className="y-kart" id="cezalar">
+        <div>
+          <h2>Puan cezaları {cezalar.length > 0 && <span className="y-soluk">{cezalar.length} ceza</span>}</h2>
+          <p className="y-soluk">Verilen puan, grup puan durumunda takımın puanından düşülür ve sıralama buna göre yapılır. Sebep sitede herkese açık görünür.</p>
+        </div>
+        {takimlar.length === 0 ? <p className="y-bos">Önce takım ekle.</p> : (
+          <form action={cezaEkleAction} className="y-satir">
+            <input type="hidden" name="turnuva_id" value={T} />
+            <label>Takım
+              <select name="takim_id" required defaultValue="">
+                <option value="" disabled>Takım seç</option>
+                {takimlar.map((k) => <option key={k.id} value={k.id}>{k.ad}{k.grup ? ` (${k.grup})` : ""}</option>)}
+              </select>
+            </label>
+            <label>Silinecek puan<input name="puan" type="number" min={1} max={30} defaultValue={3} required /></label>
+            <label style={{ gridColumn: "span 2" }}>Sebep<input name="sebep" minLength={3} maxLength={200} required placeholder="Örn. Tribünde küfürlü tezahürat (A Grubu 2. maç)" /></label>
+            <div><button className="y-btn" type="submit">Puan cezası ver</button></div>
+          </form>
+        )}
+        {cezalar.length > 0 && (
+          <div className="y-tablo-kap">
+            <table className="y-tablo">
+              <thead><tr><th>Takım</th><th>Puan</th><th>Sebep</th><th>Tarih</th><th></th></tr></thead>
+              <tbody>
+                {[...cezalar].reverse().map((c) => (
+                  <tr key={c.id}>
+                    <td><strong>{takimlar.find((k) => k.id === c.takim_id)?.ad ?? "?"}</strong></td>
+                    <td><span className="y-rozet kirmizi">−{c.puan}</span></td>
+                    <td style={{ overflowWrap: "anywhere" }}>{c.sebep}</td>
+                    <td className="y-soluk" style={{ whiteSpace: "nowrap" }}>{tarihYaz(c.olusturma, true)}</td>
+                    <td className="sag">
+                      <form action={cezaKaldirAction} className="y-satirici">
+                        <input type="hidden" name="id" value={c.id} /><input type="hidden" name="turnuva_id" value={T} />
+                        <OnayliDugme className="y-btn tehlike kucuk" title="Ceza kaldırılır, puan geri gelir" soru={`${takimlar.find((k) => k.id === c.takim_id)?.ad ?? "Takım"} için −${c.puan} puan cezası kaldırılsın mı?`}>Kaldır</OnayliDugme>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -256,7 +283,7 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
             <div className="y-izgara" style={{ marginTop: 10 }}>
               {[...puan.entries()].map(([g, s]) => (
                 <div key={g} className="y-soluk" style={{ display: "grid", gap: 6, justifyItems: "start" }}>
-                  <span><strong>{g}:</strong> {s.map((x, i) => `${i + 1}. ${x.takim.ad} (${x.P})`).join(", ")}</span>
+                  <span><strong>{g}:</strong> {s.map((x, i) => `${i + 1}. ${x.takim.ad} (${x.P}${x.CZ ? `, ceza −${x.CZ}` : ""})`).join(", ")}</span>
                   <PaylasDugmesi yol={`/turnuva/gorsel/grup/${g}?t=${T}`} dosya={`${t.ad}-${g}-grubu`} etiket={`${g} grubu görseli`} sinif="y-btn ikincil kucuk" />
                 </div>
               ))}
@@ -286,6 +313,47 @@ export default async function TurnuvaYonet({ params, searchParams }: Props) {
         </details>
       </section>
     </>
+  );
+}
+
+function Alan({ ad, children }: { ad: string; children: ReactNode }) {
+  return <div style={{ display: "grid", gap: 2, minWidth: 0 }}><dt className="y-soluk" style={{ fontSize: 12, fontWeight: 700 }}>{ad}</dt><dd style={{ margin: 0, overflowWrap: "anywhere" }}>{children}</dd></div>;
+}
+
+// Basvuru karti (2026-12-09: resmi basvuru formunun tum alanlari). Eski kayitlarda yeni alanlar bos: kaptan/eposta gosterilir.
+// Onaylanan basvurunun kadrosu takima aktarilir ("Ad Soyad – Okul No – Bölüm – Telefon": ad, ogrenci no, bolum; telefon yazilmaz).
+function BasvuruKarti({ b, T }: { b: Basvuru; T: number }) {
+  const [surum, onayIso] = b.onaylar.split(" ");
+  const onayZaman = onayIso && !Number.isNaN(Date.parse(onayIso)) ? tarihYaz(onayIso, true) : "";
+  const kadro = b.oyuncular.split("\n").filter((x) => x.trim());
+  const ig = b.instagram.replace(/^@/, "");
+  return (
+    <article style={{ border: "1px solid var(--y-cizgi)", borderRadius: "var(--k-m)", padding: 14, display: "grid", gap: 12, background: b.durum === "bekliyor" ? "#FFFDF6" : "#fff" }}>
+      <div className="y-baslik">
+        <h3 style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          {b.takim_ad}
+          <span className={`y-rozet ${b.durum === "bekliyor" ? "sari" : b.durum === "onaylandi" ? "yesil" : "gri"}`}>{b.durum === "bekliyor" ? "Bekliyor" : b.durum === "onaylandi" ? "Onaylandı" : "Reddedildi"}</span>
+        </h3>
+        {b.durum === "bekliyor" && (
+          <div className="y-dugmeler">
+            <form action={basvuruOnaylaAction}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="turnuva_id" value={T} /><button className="y-btn kucuk" type="submit" title="Takım oluşturulur, kadro takıma aktarılır">Onayla</button></form>
+            <form action={basvuruReddetAction}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="turnuva_id" value={T} /><button className="y-btn tehlike kucuk" type="submit">Reddet</button></form>
+          </div>
+        )}
+      </div>
+      <dl style={{ display: "grid", gap: "10px 18px", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", margin: 0 }}>
+        <Alan ad="Instagram">{ig ? <a href={`https://www.instagram.com/${encodeURIComponent(ig)}/`} target="_blank" rel="noopener noreferrer">@{ig}</a> : "—"}</Alan>
+        <Alan ad="Kaptan">{b.kaptan_bilgi || b.kaptan}</Alan>
+        <Alan ad="Kaptan telefonu (WhatsApp)"><a href={`https://wa.me/${waNumara(b.telefon)}`} target="_blank" rel="noopener noreferrer">0{b.telefon}</a>{b.eposta && <><br /><span className="y-soluk">{b.eposta}</span></>}</Alan>
+        <Alan ad="Kulüpler Birliği temsilcisi">{b.temsilci || "—"}</Alan>
+        <Alan ad="Özel forma">{FORMA_DURUM_AD[b.forma_durumu as FormaDurumu] ?? (b.forma_durumu || "—")}</Alan>
+        <Alan ad="Onaylar">{onayZaman ? `Tümü işaretlendi · ${onayZaman}${surum ? ` (${surum})` : ""}` : "—"}<br /><span className="y-soluk">Başvuru: {tarihYaz(new Date(b.olusturma).toISOString(), true)}</span></Alan>
+      </dl>
+      <details>
+        <summary className="y-soluk" style={{ cursor: "pointer" }}>Kadro: {kadro.length} oyuncu</summary>
+        <ol style={{ margin: "8px 0 0", paddingLeft: 22, display: "grid", gap: 3 }}>{kadro.map((x, i) => <li key={i} style={{ overflowWrap: "anywhere" }}>{x}</li>)}</ol>
+      </details>
+    </article>
   );
 }
 

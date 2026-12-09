@@ -8,7 +8,9 @@ export type Hucre = string | number | null;
 
 const xml = (s: string) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]!)
   // XML 1.0'da gecersiz kontrol karakterleri
-  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, "")
+  // Esi olmayan vekil (surrogate) karakterler de gecersiz XML uretir
+  .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
 
 function sutunAdi(i: number) {
   let s = "";
@@ -67,6 +69,20 @@ function zip(dosyalar: [string, string][]): Uint8Array {
   let i = 0;
   for (const p of parca) { out.set(p, i); i += p.length; }
   return out;
+}
+
+// Cok sayfali kitap (Koy Sahasi dokumu: takvim + gecmis + tum kayitlar). Her sayfada satirlar[0] baslik satiridir.
+export function xlsxCok(sayfalar: { ad: string; satirlar: Hucre[][]; genislik: number[] }[]): Uint8Array {
+  const adlar = sayfalar.map((s) => xml(s.ad.replace(/[\\/?*[\]:]/g, " ").slice(0, 31)));
+  const bas = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`;
+  return zip([
+    ["[Content_Types].xml", `${bas}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sayfalar.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ["_rels/.rels", `${bas}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `${bas}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${adlar.map((a, i) => `<sheet name="${a}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `${bas}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sayfalar.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sayfalar.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ...sayfalar.map((s, i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, sayfa(s.satirlar, s.genislik)]),
+    ["xl/styles.xml", STIL],
+  ]);
 }
 
 // satirlar[0] baslik satiridir

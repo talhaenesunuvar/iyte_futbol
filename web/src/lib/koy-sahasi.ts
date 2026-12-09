@@ -62,6 +62,7 @@ export function gunAnahtardan(anahtar: string): Gun {
 export type KoyDoluluk = { dolu: string[]; kapali: { anahtar: string; sebep: string }[] };
 export const slotAnahtar = (tarih: string, slot: number) => `${tarih}:${slot}`;
 
-export type RandevuSonuc = { tamam?: undefined; hata?: string } | { tamam: true; kod: string; gun: string; slot: number; ad: string };
+// rn: robot jetonu harcandiysa/gecersizse istemci kutuyu bu anahtarla sifirlar
+export type RandevuSonuc = { tamam?: undefined; hata?: string; rn?: string } | { tamam: true; kod: string; gun: string; slot: number; ad: string };
 
 export const telefonGecerli = (t: string) => t.replace(/\D/g, "").length >= 10;

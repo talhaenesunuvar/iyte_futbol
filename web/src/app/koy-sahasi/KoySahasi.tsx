@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useMemo, useState, useSyncExternalStore } from "react";
+import { startTransition, useActionState, useCallback, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { SLOTLAR, gectiMi, gunBaslik, gunler, slotAnahtar, type Gun, type KoyDoluluk, type RandevuSonuc } from "@/lib/koy-sahasi";
 import { randevuAction } from "./islemler";
 import BotTuzagi from "@/components/BotTuzagi";
+import RobotKontrol from "@/components/RobotKontrol";
 import type { HaritaBilgi } from "@/lib/harita";
 
 const dakikaDinle = (cb: () => void) => { const t = setInterval(cb, 60_000); return () => clearInterval(t); };
@@ -28,8 +29,36 @@ export default function KoySahasi({ doluluk, adres, harita }: { doluluk: KoyDolu
   // Basarili gonderimden sonra form kapanir (yeni sonuc gelince secim sifirlanir)
   if (son && son.kod !== kapaliSon) { setKapaliSon(son.kod); setSecim(null); }
 
+  // Sabit ref: yalniz form acildiginda calisir (her cizimde degil), kullanici kaydirirken geri cekmez
+  const formGetir = useCallback((el: HTMLFormElement | null) => { el?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, []);
+  // React, action bitince formu sifirlar: sunucu hata donerse yazilan ad/telefon/not silinirdi (2026-12-09 denemesi).
+  // Gonderimi kendimiz yapiyoruz; form sifirlanmaz. JS yokken action calisir.
+  const gonderElle = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    startTransition(() => gonder(f));
+  };
   const gunSec = (i: number) => { setGunIdx(i); setSecim(null); };
   const slotSec = (sira: number) => setSecim((s) => (s === sira ? null : sira));
+  // Haftalik tablodan secim: gun + saat birlikte secilir (ayni hucreye tekrar basinca secim kalkar)
+  const hucreSec = (i: number, sira: number) => {
+    if (i === gunIdx && secim === sira) { setSecim(null); return; }
+    setGunIdx(i); setSecim(sira);
+  };
+  // Bir gun + saatin durumu (haftalik tablo ve saat listesi ayni hesabi kullanir)
+  const durumBul = (g: Gun, i: number, sira: number) => {
+    const s = SLOTLAR[sira];
+    const a = slotAnahtar(g.anahtar, sira);
+    const benim = !!son && son.gun === g.anahtar && son.slot === sira;
+    const gecti = !!simdi && gectiMi(g, s, simdi);
+    const kapaliMi = kapali.has(a);
+    const doluMu = dolu.has(a);
+    const secili = i === gunIdx && secim === sira;
+    const tiklanir = !benim && !gecti && !doluMu && !kapaliMi;
+    const sinif = benim ? "benim" : gecti ? "gecmis" : kapaliMi ? "kapali" : doluMu ? "dolu" : "bos";
+    const yazi = benim ? "Senin" : gecti ? "Geçti" : kapaliMi ? (kapali.get(a) || "Kapalı") : doluMu ? "Dolu" : secili ? "Seçildi" : "Boş";
+    return { secili, tiklanir, sinif, yazi };
+  };
 
   return (
     <div className="t-koy">
@@ -56,6 +85,51 @@ export default function KoySahasi({ doluluk, adres, harita }: { doluluk: KoyDolu
             <p className="bekle" role="status">Takvim hazırlanıyor…</p>
           ) : (
             <>
+              {/* Haftalik doluluk tablosu (Derin, 2026-12-06: okul sahasindaki gibi, "dolu olan yerler gozuksun").
+                  Kimin aldigi gosterilmez. Bos hucreye basinca o gun ve saat secilir, form asagida acilir. */}
+              <div className="hafta-kap" tabIndex={0} role="region" aria-label="Köy Sahası haftalık doluluk tablosu">
+                <table className="hafta">
+                  <caption className="gizli">Önümüzdeki 7 gün: dolu ve boş saatler</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col"><span className="gizli">Saat</span></th>
+                      {gunlerL.map((g, i) => (
+                        <th key={g.anahtar} scope="col" className={i === 0 ? "bugun" : ""}><small>{i === 0 ? "Bugün" : g.kisa}</small><strong>{g.gunNo}</strong></th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {SLOTLAR.map((s) => (
+                      <tr key={s.sira}>
+                        <th scope="row">{s.etiket.slice(0, 5)}</th>
+                        {gunlerL.map((g, i) => {
+                          const d = durumBul(g, i, s.sira);
+                          return (
+                            <td key={g.anahtar}>
+                              <button
+                                type="button"
+                                className={`hc ${d.sinif}`}
+                                aria-pressed={d.tiklanir ? d.secili : undefined}
+                                aria-disabled={!d.tiklanir || undefined}
+                                aria-label={`${gunBaslik(g)}, ${s.etiket}, ${d.yazi}`}
+                                title={d.sinif === "kapali" ? d.yazi : undefined}
+                                onClick={() => d.tiklanir && hucreSec(i, s.sira)}
+                              >
+                                {d.sinif === "kapali" ? "Kapalı" : d.sinif === "gecmis" ? "–" : d.yazi}
+                              </button>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <ul className="hafta-renk" aria-hidden>
+                <li className="bos">Boş</li><li className="dolu">Dolu</li><li className="kapali">Kapalı</li><li className="gecmis">Geçti</li>
+              </ul>
+              <p className="hafta-not">Boş bir saate bas, formu doldur. Telefonda aynı seçim aşağıdaki gün ve saat listesinden de yapılabilir.</p>
+
               <div className="gunler" role="group" aria-label="Gün seç">
                 {gunlerL.map((g, i) => (
                   <button key={g.anahtar} type="button" className={"gun" + (i === 0 ? " bugun" : "")} aria-pressed={i === gunIdx} onClick={() => gunSec(i)}>
@@ -69,15 +143,9 @@ export default function KoySahasi({ doluluk, adres, harita }: { doluluk: KoyDolu
               <h3 className="gun-baslik" aria-live="polite">{gunBaslik(gun)}</h3>
               <ul className="slotlar" aria-label="Saat dilimleri">
                 {SLOTLAR.map((s) => {
-                  const a = slotAnahtar(gun.anahtar, s.sira);
-                  const benim = son && son.gun === gun.anahtar && son.slot === s.sira;
-                  const gecti = gectiMi(gun, s, simdi);
-                  const kapaliMi = kapali.has(a);
-                  const doluMu = dolu.has(a);
-                  const secili = secim === s.sira;
-                  const tiklanir = !benim && !gecti && !doluMu && !kapaliMi;
-                  const sinif = benim ? "benim" : gecti ? "gecmis" : doluMu || kapaliMi ? "dolu" : "bos";
-                  const yazi = benim ? "Senin" : gecti ? "Geçti" : kapaliMi ? (kapali.get(a) || "Kapalı") : doluMu ? "Dolu" : secili ? "Seçildi" : "Boş";
+                  const d = durumBul(gun, gunIdx, s.sira);
+                  const { secili, tiklanir, yazi } = d;
+                  const sinif = d.sinif === "kapali" ? "dolu" : d.sinif;
                   return (
                     <li key={s.sira}>
                       <button
@@ -97,14 +165,16 @@ export default function KoySahasi({ doluluk, adres, harita }: { doluluk: KoyDolu
               </ul>
 
               {secim !== null && (
-                <form className="form" action={gonder} aria-labelledby="form-baslik">
-            <BotTuzagi />
+                // Tablodan secilince form ekranin altinda kalabilir; acilinca gorunur yere getirilir
+                <form className="form" action={gonder} onSubmit={gonderElle} aria-labelledby="form-baslik" ref={formGetir}>
+                  <BotTuzagi />
                   <h3 id="form-baslik">{gunBaslik(gun)}, {SLOTLAR[secim].etiket}</h3>
                   <input type="hidden" name="gun" value={gun.anahtar} />
                   <input type="hidden" name="slot" value={secim} />
                   <label>Ad Soyad<input name="ad" autoComplete="name" required maxLength={80} /></label>
                   <label>Telefon<input name="telefon" type="tel" inputMode="tel" autoComplete="tel" placeholder="05xx xxx xx xx" required maxLength={30} /></label>
                   <label>Not (isteğe bağlı)<textarea name="not" rows={2} maxLength={300} /></label>
+                  <RobotKontrol key={(!durum.tamam && durum.rn) || "ilk"} />
                   {!durum.tamam && durum.hata && <p className="hata" role="alert">{durum.hata}</p>}
                   <div className="dugme">
                     <button className="btn" type="submit" disabled={bekliyor}>{bekliyor ? "Gönderiliyor…" : "Randevu al"}</button>

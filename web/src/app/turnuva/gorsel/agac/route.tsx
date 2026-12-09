@@ -4,6 +4,7 @@ import { Cerceve, R, Rozet, fazlaParametre, logolar, resim, tid, yok } from "../
 // Eleme agaci + sampiyon (Instagram 4:5). ?t=<turnuvaId> verilmezse sitedeki turnuva.
 export async function GET(req: Request) {
   if (fazlaParametre(req, ["t"])) return yok();
+  if (new URL(req.url).searchParams.has("t") && tid(req) === null) return yok();
   const t = tid(req);
   const v = t ? await turnuvaVerisiIcin(t) : await turnuvaVerisi();
   if (!v) return yok();

@@ -25,6 +25,11 @@ export const VARSAYILAN_AYAR: Record<string, string> = {
   // Koy Sahasi konumu (Derin, 2026-11-28): Google Haritalar linki; koordinat cozulurse koy_konum "enlem,boylam" (harita gomulur)
   koy_harita: "",
   koy_konum: "",
+  // IYTE CUP basvurusu (Derin, 2026-12-09): katilim ucreti (TL) ve uc resmi belgenin https linki (bossa "yakinda")
+  basvuru_ucret: "4000",
+  basvuru_belge_kural: "",
+  basvuru_belge_sozlesme: "",
+  basvuru_belge_feragat: "",
 };
 
 export async function tohumla(sql: postgres.Sql) {

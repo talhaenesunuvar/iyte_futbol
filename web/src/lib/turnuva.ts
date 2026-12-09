@@ -5,12 +5,12 @@ import { db } from "./db";
 import { ETIKET } from "./ayar";
 import {
   golKralligi, kazanan, oynandi,
-  type Durum, type Gol, type Kart, type Mac, type Oyuncu, type OyuncuGizli, type Takim, type Turnuva,
+  type Durum, type Gol, type Kart, type Mac, type Oyuncu, type OyuncuGizli, type PuanCeza, type Takim, type Turnuva,
 } from "./turnuva-hesap";
 
 export * from "./turnuva-hesap";
 
-export type TurnuvaVerisi = { turnuva: Turnuva; takimlar: Takim[]; maclar: Mac[]; goller: Gol[]; oyuncular: Oyuncu[]; kartlar: Kart[] };
+export type TurnuvaVerisi = { turnuva: Turnuva; takimlar: Takim[]; maclar: Mac[]; goller: Gol[]; oyuncular: Oyuncu[]; kartlar: Kart[]; cezalar: PuanCeza[] };
 
 async function turnuvaYukle(sql: postgres.Sql, id: number): Promise<TurnuvaVerisi | null> {
   const [t] = await sql<Turnuva[]>`select id, ad, sezon, durum, aciklama, kurallar, kontenjan, basvuru_acik, aktif, ornek from turnuva where id = ${id}`;
@@ -31,7 +31,11 @@ async function turnuvaYukle(sql: postgres.Sql, id: number): Promise<TurnuvaVeris
     where k.turnuva_id = ${id} order by o.takim_id, o.numara nulls last, o.ad`;
   const kartlar = await sql<Kart[]>`select x.id, x.mac_id, x.takim_id, x.oyuncu, x.oyuncu_id, x.renk, x.dakika
     from kart x join mac m on m.id = x.mac_id where m.turnuva_id = ${id} order by x.mac_id, x.dakika nulls last, x.id`;
-  return { turnuva: t, takimlar, maclar, goller, oyuncular, kartlar };
+  // Puan cezalari (Derin, 2026-12-09): herkese acik (sebep sitede gosterilir)
+  const cezaHam = await sql<(Omit<PuanCeza, "olusturma"> & { olusturma: Date })[]>`select id, takim_id, puan, sebep, olusturma
+    from puan_ceza where turnuva_id = ${id} order by olusturma, id`;
+  const cezalar: PuanCeza[] = cezaHam.map((c) => ({ ...c, olusturma: new Date(c.olusturma).toISOString() }));
+  return { turnuva: t, takimlar, maclar, goller, oyuncular, kartlar, cezalar };
 }
 
 async function vitrinId(sql: postgres.Sql): Promise<number | null> {
@@ -167,7 +171,11 @@ export async function oyuncuGizli(turnuvaId: number): Promise<Map<number, Oyuncu
   return new Map(l.map((x) => [x.id, x]));
 }
 
-export type Basvuru = { id: number; takim_ad: string; kaptan: string; telefon: string; eposta: string; oyuncular: string; durum: string; olusturma: Date };
+export type Basvuru = {
+  id: number; takim_ad: string; kaptan: string; telefon: string; eposta: string; oyuncular: string; durum: string; olusturma: Date;
+  // V9 (2026-12-09): resmi basvuru formu alanlari (eski kayitlarda bos)
+  instagram: string; kaptan_bilgi: string; temsilci: string; forma_durumu: string; onaylar: string;
+};
 // Basvurusu acik turnuva (Derin, 2026-12-01: "iyte cup icin siteden basvursunlar"). Vitrindeki turnuvadan bagimsiz:
 // sitede gecen sezon gosterilirken yeni sezonun basvurusu toplanabilir. Aktif olan oncelikli, yoksa en yenisi.
 export type BasvuruTurnuvasi = { id: number; ad: string; sezon: string; aciklama: string; kurallar: string; kontenjan: number; aktif: boolean; basvuru: number };
@@ -185,7 +193,8 @@ export async function basvuruTurnuvasi(): Promise<BasvuruTurnuvasi | null> {
 
 export async function basvurular(turnuvaId: number) {
   const sql = await db();
-  return sql<Basvuru[]>`select id, takim_ad, kaptan, telefon, eposta, oyuncular, durum, olusturma from basvuru where turnuva_id = ${turnuvaId} order by (durum = 'bekliyor') desc, olusturma desc`;
+  return sql<Basvuru[]>`select id, takim_ad, kaptan, telefon, eposta, oyuncular, durum, olusturma, instagram, kaptan_bilgi, temsilci, forma_durumu, onaylar
+    from basvuru where turnuva_id = ${turnuvaId} order by (durum = 'bekliyor') desc, olusturma desc`;
 }
 
 // Eleme ilerletme (zincirleme) ve agac onarimi: src/lib/eleme.ts

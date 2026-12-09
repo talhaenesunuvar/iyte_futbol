@@ -90,9 +90,15 @@ export function resim(el: React.ReactElement) {
 export const yok = () => new Response("Bulunamadı", { status: 404 });
 // Izin verilenler disinda sorgu parametresi varsa true. Rastgele "?x=..." ile CDN onbellegini atlatip
 // her istekte PNG cizdirme (CPU + Neon kotasi) yolunu kapatir.
-export const fazlaParametre = (req: Request, izinli: string[] = []) =>
-  [...new URL(req.url).searchParams.keys()].some((k) => !izinli.includes(k));
-export const tid = (req: Request) => {
-  const n = Number(new URL(req.url).searchParams.get("t"));
-  return Number.isInteger(n) && n > 0 ? n : null;
+// Ayni parametrenin tekrari ("?t=1&t=2") ve bos ekler ("?t=1&&") da reddedilir: sorgu tam olarak kanonik olmali.
+export const fazlaParametre = (req: Request, izinli: string[] = []) => {
+  const u = new URL(req.url);
+  const anahtarlar = [...u.searchParams.keys()];
+  if (anahtarlar.some((k) => !izinli.includes(k)) || new Set(anahtarlar).size !== anahtarlar.length) return true;
+  const kanonik = anahtarlar.map((k) => `${k}=${u.searchParams.get(k)}`).join("&");
+  return u.search !== (kanonik ? `?${kanonik}` : "");
 };
+// Yalniz kanonik yazim kabul edilir ("1"; "01", "1.0", "+1" degil): ayni gorsel icin sinirsiz farkli adres
+// uretip onbellegi atlatma yolunu kapatir (guvenlik denetimi 2026-12-09).
+export const tamKimlik = (ham: string | null | undefined) => (ham && /^[1-9]\d{0,8}$/.test(ham) ? Number(ham) : null);
+export const tid = (req: Request) => tamKimlik(new URL(req.url).searchParams.get("t"));

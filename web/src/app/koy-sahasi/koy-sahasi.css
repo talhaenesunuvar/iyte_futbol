@@ -22,6 +22,52 @@
   .aciklama{max-width:52ch;opacity:.8;font-size:16px;margin-bottom:22px}
   .bekle{min-height:380px;opacity:.6}
 
+  /* Haftalik doluluk tablosu (Derin, 2026-12-06): 7 gun x 10 saat; bos hucre secilebilir */
+  .gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .hafta-kap{border:2px solid var(--gri);border-radius:var(--k-l);overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .hafta-kap:focus-visible{outline:3px solid var(--bordo);outline-offset:3px}
+  .hafta{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px}
+  .hafta th,.hafta td{border-bottom:1px solid var(--acik);border-left:1px solid var(--acik);padding:0}
+  .hafta thead th{padding:10px 2px;text-align:center;font-weight:600;border-bottom:2px solid var(--gri);background:var(--beyaz)}
+  .hafta thead th small{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+  .hafta thead th strong{font:800 24px/1 var(--f-b)}
+  .hafta thead th.bugun{color:var(--bordo)}
+  .hafta th:first-child{width:58px;border-left:0}
+  .hafta tbody th{font:700 13px var(--f-g);text-align:right;padding-right:8px;opacity:.75;white-space:nowrap}
+  .hafta tbody tr:last-child>*{border-bottom:0}
+  .hafta td{height:42px;padding:2px}
+  .hc{display:grid;place-items:center;width:100%;height:100%;min-height:38px;border:0;border-radius:var(--k-s);background:transparent;color:var(--karbon);font:600 13px/1.1 var(--f-g);cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;transition:background .18s,color .18s,box-shadow .18s}
+  .hc.bos{color:rgba(26,26,26,.5);box-shadow:inset 0 0 0 1.5px var(--acik)}
+  .hc.bos:hover{box-shadow:inset 0 0 0 2px var(--karbon);color:var(--karbon)}
+  .hc[aria-pressed="true"]{background:var(--karbon);color:var(--beyaz);box-shadow:none}
+  .hc.dolu{background:var(--bordo);color:var(--beyaz);font-weight:700;cursor:not-allowed}
+  .hc.kapali{background:repeating-linear-gradient(135deg,var(--acik) 0 6px,#e3e5e7 6px 12px);color:rgba(26,26,26,.7);cursor:not-allowed}
+  .hc.gecmis{color:rgba(26,26,26,.3);cursor:not-allowed}
+  .hc.benim{background:var(--karbon);color:var(--beyaz);cursor:default}
+  .hc:focus-visible{outline:3px solid var(--bordo);outline-offset:-3px}
+  .hc.dolu:focus-visible,.hc[aria-pressed="true"]:focus-visible{outline-color:var(--beyaz)}
+  .hafta-renk{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;font-weight:600}
+  .hafta-renk li{display:flex;align-items:center;gap:7px}
+  .hafta-renk li::before{content:"";width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--gri)}
+  .hafta-renk .dolu::before{background:var(--bordo);box-shadow:none}
+  .hafta-renk .kapali::before{background:repeating-linear-gradient(135deg,var(--acik) 0 4px,#d9dcdf 4px 8px)}
+  .hafta-renk .gecmis::before{background:var(--acik);box-shadow:none}
+  .hafta-not{margin:8px 0 22px;font-size:14px;opacity:.7}
+  @media(min-width:761px){
+    /* Genis ekranda secim tablodan yapilir; gun seridi ve saat listesi yalniz telefonda */
+    .randevu .gunler,.randevu .gun-baslik,.randevu .slotlar{display:none}
+    .hafta-not{display:none}
+    .hafta-renk{margin-bottom:6px}
+  }
+  @media(max-width:760px){
+    .hafta th:first-child{width:44px}
+    .hafta tbody th{font-size:12px;padding-right:5px}
+    .hafta thead th strong{font-size:19px}
+    .hafta thead th small{font-size:10px;letter-spacing:.02em}
+    .hc{font-size:11px;border-radius:7px}
+    .hafta td{height:38px;padding:1.5px}
+  }
+
   /* Gun seridi: yatay kaydirma, kaydirma cubugu gizli */
   .gunler{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 12px;margin:0 -4px;scroll-snap-type:x proximity;scrollbar-width:none}
   .gunler::-webkit-scrollbar{display:none}
@@ -81,5 +127,5 @@
     .slot{flex-direction:column;align-items:flex-start;gap:6px}
   }
   @media(max-width:340px){.slotlar{grid-template-columns:1fr}}
-  @media(prefers-reduced-motion:reduce){.gun,.slot{transition:none;transform:none!important}}
+  @media(prefers-reduced-motion:reduce){.gun,.slot,.hc{transition:none;transform:none!important}}
 }

@@ -7,7 +7,7 @@ import { yetkiGerekli } from "@/lib/yetki";
 import { bitir, metin, tamsayi } from "@/lib/islem";
 import { ETIKET } from "@/lib/ayar";
 import {
-  DURUMLAR, ELEME, ELEME_BOY, GRUP_HARF, MEVKILER, SINIFLAR, elemeEslesme, grupFiksturu, ilerlet, puanDurumu, renkGecerli, skorTazele, turnuvaPanel, yereldenIso,
+  DURUMLAR, ELEME, ELEME_BOY, GRUP_HARF, MEVKILER, SINIFLAR, elemeEslesme, grupFiksturu, ilerlet, kadroSatiriCoz, puanDurumu, renkGecerli, skorTazele, turnuvaPanel, yereldenIso,
   type Asama, type Durum,
 } from "@/lib/turnuva";
 import { elemeCiftleri, elemeKuraUret, elemeOynanan, elemeTorbalari, type ElemeKuraAdim } from "@/lib/eleme-kura";
@@ -215,7 +215,7 @@ async function elemeHazirla(f: FormData) {
   if (oynanan > 0 && f.get("onay") !== "on") {
     geri(tid, `${oynanan} eleme maçının sonucu girilmiş. Yeniden kurmak bu sonuçları ve golleri siler; devam etmek için onay kutusunu işaretle.`, "maclar");
   }
-  return { tid, puan: puanDurumu(v.takimlar, v.maclar) };
+  return { tid, puan: puanDurumu(v.takimlar, v.maclar, v.cezalar) };
 }
 
 // Eleme maclarini yazar: mevcut eleme maclari (ve golleri/kartlari) silinir; ilk tur verilen ciftlerle
@@ -256,6 +256,32 @@ export async function elemeKuraCekAction(f: FormData) {
   if ("hata" in tor) geri(tid, tor.hata, "maclar");
   const kura = elemeKuraUret(tor, (n) => randomInt(n));
   await elemeYaz(tid, tor.asama, elemeCiftleri(kura), kura);
+  bitir(ETIKET.turnuva);
+}
+
+// PUAN CEZALARI (Derin, 2026-12-09: "gruplarda puan silme muhabbeti ekleyelim takimlara ceza olarak puan siliyoruz").
+// Puan 1-30, sebep zorunlu (sitede takimin yanindaki isarete dokununca gorunur). Bir takima birden cok ceza verilebilir.
+export async function cezaEkleAction(f: FormData) {
+  await yetkiGerekli();
+  const tid = kimlik(f, "turnuva_id");
+  const takimId = tamsayi(f, "takim_id");
+  const puan = tamsayi(f, "puan");
+  const sebep = metin(f, "sebep", 200).replace(/\s+/g, " ");
+  if (takimId === null || takimId <= 0) geri(tid, "Ceza verilecek takımı seç.", "cezalar");
+  if (puan === null || puan < 1 || puan > 30) geri(tid, "Ceza puanı 1 ile 30 arasında olmalı.", "cezalar");
+  if (sebep.length < 3) geri(tid, "Cezanın sebebini yaz (en az 3 karakter).", "cezalar");
+  if (!(await takimKontrol(tid, takimId))) geri(tid, "Takım bulunamadı.", "cezalar");
+  const sql = await db();
+  await sql`insert into puan_ceza (turnuva_id, takim_id, puan, sebep) values (${tid}, ${takimId}, ${puan}, ${sebep})`;
+  bitir(ETIKET.turnuva);
+}
+
+export async function cezaKaldirAction(f: FormData) {
+  await yetkiGerekli();
+  const id = kimlik(f);
+  const tid = kimlik(f, "turnuva_id");
+  const sql = await db();
+  await sql`delete from puan_ceza where id = ${id} and turnuva_id = ${tid}`;
   bitir(ETIKET.turnuva);
 }
 
@@ -533,14 +559,11 @@ export async function basvuruOnaylaAction(f: FormData) {
   const r = await sql<{ id: number }[]>`insert into takim (turnuva_id, ad) values (${tid}, ${b.takim_ad}) on conflict (turnuva_id, ad) do nothing returning id`;
   if (!r.length) geri(tid, `"${b.takim_ad}" adında takım zaten var; önce takım adını düzelt.`, "basvurular");
   // Basvurudaki kadro takima aktarilir (denetim 2026-12-03: onaylanan takim 0 oyuncuyla aciliyordu).
-  // Satir bicimleri: "Ad Soyad, 10", "Ad Soyad - 10", "10 Ad Soyad" ya da yalniz ad.
-  const kadro = b.oyuncular.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 40).map((x) => {
-    const son = /^(.+?)\s*[,;\-–]\s*(\d{1,2})$/.exec(x);
-    const bas = /^(\d{1,2})\s*[.)\-–:]?\s+(.+)$/.exec(x);
-    const [ad, no] = son ? [son[1], son[2]] : bas ? [bas[2], bas[1]] : [x, null];
-    return { takim_id: r[0].id, ad: ad.slice(0, 60), numara: no === null ? null : Number(no) };
-  }).filter((o) => o.ad.length >= 2);
-  if (kadro.length) await sql`insert into oyuncu ${sql(kadro, "takim_id", "ad", "numara")}`;
+  // Resmi form (2026-12-09) satiri "Ad Soyad – Okul No – Bölüm – Telefon": ad, ogrenci_no (yalniz panel) ve bolum yazilir,
+  // telefon oyuncu tablosuna yazilmaz. Eski bicimler ("Ad Soyad, 10", "10 Ad Soyad") de calisir: kadroSatiriCoz.
+  const kadro = b.oyuncular.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 40)
+    .map((x) => ({ takim_id: r[0].id, ...kadroSatiriCoz(x) })).filter((o) => o.ad.length >= 2);
+  if (kadro.length) await sql`insert into oyuncu ${sql(kadro, "takim_id", "ad", "numara", "bolum", "ogrenci_no")}`;
   await sql`update basvuru set durum = 'onaylandi' where id = ${id}`;
   bitir(ETIKET.turnuva);
 }

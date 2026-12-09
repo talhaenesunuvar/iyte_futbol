@@ -67,7 +67,7 @@ async function Icerik({ searchParams }: Props) {
     ikinciler: [...adimlar].sort((a, b) => (grup.get(a.ikinci) ?? "").localeCompare(grup.get(b.ikinci) ?? "")).map((a) => ({ takim_id: a.ikinci, grup: grup.get(a.ikinci)!, yer: 2 })),
   } : null;
   // Deneme kurasi: bugunku grup siralamasindan
-  const tor = elemeTorbalari(puanDurumu(takimlar, maclar));
+  const tor = elemeTorbalari(puanDurumu(takimlar, maclar, v.cezalar));
   const grupMac = maclar.filter((m) => m.asama === "grup");
   const eksik = grupMac.filter((m) => !oynandi(m)).length;
   const denemeHata = "hata" in tor ? tor.hata : null;

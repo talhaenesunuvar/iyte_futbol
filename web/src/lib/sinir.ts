@@ -12,8 +12,21 @@ export async function istemciIp() {
   const h = await headers();
   const ip = (h.get("x-forwarded-for")?.split(",")[0] || h.get("x-real-ip") || "yerel").trim().slice(0, 64);
   if (!ip.includes(":")) return ip;
-  const parca = ip.split("::")[0].split(":");
-  return `${parca.slice(0, 4).join(":")}::/64`;
+  return ipv6Blok(ip);
+}
+
+// IPv6 adresini tam bicime acip ilk 4 grubu (/64) alir. "::" kisaltmasi acilir ki ayni blok farkli yazimlarla farkli
+// anahtar uretmesin (guvenlik denetimi 2026-12-09). Bilerek /48'e indirilmedi: mobil operatorler her telefona ayri /64
+// verir, /48 binlerce ilgisiz aboneyi tek "IP" sayar ve koy sahasindaki "baglanti basina 2 randevu" kuralini bozar.
+export function ipv6Blok(ip: string) {
+  const a = ip.toLowerCase().replace(/%.*$/, "").replace(/^\[|\]$/g, "");
+  const [sol, sag] = a.split("::");
+  const s = sol ? sol.split(":") : [];
+  const g = sag !== undefined && sag !== "" ? sag.split(":") : [];
+  const tam = sag === undefined ? s : [...s, ...Array(Math.max(0, 8 - s.length - g.length)).fill("0"), ...g];
+  const ilk = tam.slice(0, 4).map((x) => (x.replace(/^0+/, "") || "0").slice(0, 4));
+  while (ilk.length < 4) ilk.push("0");
+  return `${ilk.join(":")}::/64`;
 }
 
 // true = sinir asildi, islem yapilmamali. Tek ifadeli atomik sayac: paralel istekler ayni anda "henuz dolmadi"

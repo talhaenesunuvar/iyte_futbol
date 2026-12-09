@@ -146,3 +146,13 @@ button.btn{font-family:var(--f-g)}
 
 /* Gorsel olarak gizli, ekran okuyucu ve arama motoru icin metin (2026-11-24) */
 .gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Robot dogrulama kutusu (components/RobotKontrol.tsx); herkese acik formlarda ortak */
+.robot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:12px 14px;border:2px solid var(--gri);border-radius:12px;background:var(--acik);transition:border-color .2s,background .2s}
+.robot label{display:flex!important;align-items:center;gap:10px;font-weight:700;font-size:16px;cursor:pointer;grid-template-columns:none}
+.robot input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--bordo);flex:none;padding:0}
+.robot small{font-size:13px;opacity:.75}
+.robot.tamam{border-color:#1d7a3e;background:#eef8f1}
+.robot.tamam small{color:#1d7a3e;opacity:1;font-weight:700}
+.robot.hata{border-color:var(--bordo)}
+.robot.hata small{color:var(--bordo);opacity:1;font-weight:600}

@@ -5,6 +5,7 @@ import { ETIKET, ayarlar, ayarlarTaze, sayi, type Ayarlar } from "./ayar";
 import { kisaKod } from "./islem";
 import { gorselListe } from "./gorsel";
 import type { FormaRenk, VitrinGorsel } from "./forma-ortak";
+import { uygunsuz } from "./kufur";
 
 // Forma on siparisi. Toplu uretim icin parti hedef kisiye ulasmali. Her siparis kapora ile baslar;
 // onayli = kapora_alindi + odendi. Onayli sayi hedefe ulasinca parti 'doldu' olur ve kalan odeme istenir.
@@ -74,7 +75,8 @@ export async function formaVitrin(): Promise<FormaVitrin> {
     onayli,
     bekleyen: satir.length - onayli,
     partiNo: p?.id ?? null,
-    kisiler: satir.map((s) => ({ ad: basHarf(s.ad), onayli: s.durum !== "kapora_bekliyor" })),
+    // Eski kayitlarda kalmis uygunsuz adlar herkese acik listede gosterilmez (sayiya dahildir; panelde gorunur)
+    kisiler: satir.filter((s) => !uygunsuz(s.ad)).map((s) => ({ ad: basHarf(s.ad), onayli: s.durum !== "kapora_bekliyor" })),
     bedenler: f.bedenler,
     iban: a.iban,
     ibanAlici: a.iban_alici,

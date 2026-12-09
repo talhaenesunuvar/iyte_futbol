@@ -218,7 +218,9 @@
 }
 
 /* Canli isaret nabzi (keyframes ic ice yazilamaz) */
-@keyframes nabiz{50%{opacity:.25;transform:scale(.8)}
+@keyframes nabiz{50%{opacity:.25;transform:scale(.8)}}
+/* Asagidaki kurallar eskiden kapanmamis @keyframes blogunun icinde kaliyor ve hic uygulanmiyordu (2026-12-09 denetimi) */
+.t-tur {
   /* Mac sayfasina baglantilar (2026-11-22): fikstur satiri gerilmis baglanti, agac karti tumuyle baglanti */
   .mac{position:relative}
   .mac-git{text-decoration:none;color:inherit}
@@ -227,4 +229,26 @@
   .mac-paylas{position:relative;z-index:1}
   .ag-git{display:block;text-decoration:none;color:inherit;border-radius:inherit}
   .agac li:has(.ag-git:hover){border-color:var(--karbon)}
+
+  /* Puan cezasi isareti ve aciklamasi (Derin, 2026-12-09). Popover ust katmanda, ekranin ortasinda acilir. */
+  .ceza-d{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:3px 8px;min-height:26px;vertical-align:middle;border:0;border-radius:999px;background:var(--bordo);color:#fff;font:800 12px/1 var(--f-g);cursor:pointer;white-space:nowrap}
+  .ceza-d:hover{filter:brightness(1.15)}
+  .ceza-d:focus-visible{outline:3px solid var(--karbon);outline-offset:2px}
+  .ceza-p{width:min(92vw,420px);max-height:80dvh;overflow:auto;margin:auto;padding:20px 20px 16px;border:2px solid var(--bordo);border-radius:var(--k-l);background:var(--beyaz);color:var(--karbon);box-shadow:0 24px 60px rgba(0,0,0,.28);text-align:left;white-space:normal;font:500 16px/1.45 var(--f-g)}
+  .ceza-p::backdrop{background:rgba(26,26,26,.45)}
+  .ceza-tk{font:italic 800 24px/1.05 var(--f-b);color:var(--bordo);margin-bottom:8px;overflow-wrap:anywhere}
+  .ceza-sat{overflow-wrap:anywhere}
+  .ceza-sat b,.ceza-l b{color:var(--bordo)}
+  .ceza-p small{display:block;font-size:13px;opacity:.65;margin-top:2px}
+  .ceza-n{font-size:14px;opacity:.7}
+  .ceza-l{display:grid;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--acik)}
+  .ceza-l li{overflow-wrap:anywhere}
+  .ceza-kapat{margin-top:14px;padding:10px 18px;min-height:44px;border:2px solid var(--karbon);border-radius:var(--k-m);background:var(--beyaz);color:var(--karbon);font:700 15px/1 var(--f-g);cursor:pointer}
+  .ceza-kapat:hover{background:var(--karbon);color:#fff}
+  .ceza-not{font-size:13px;opacity:.7;margin-top:8px}
+  /* Telefonda puan sutunu kartin disinda kaliyordu (2026-12-09 denetimi): dar ekranda atilan/yenilen gol sutunlari
+     gizlenir (averaj kalir), puan kaydirmadan gorunur. */
+  @media(max-width:520px){
+    .puan tr>:nth-child(6),.puan tr>:nth-child(7){display:none}
+  }
 }

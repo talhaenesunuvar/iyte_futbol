@@ -1,11 +1,11 @@
 import { ASAMA_AD, kazanan, macTurnuvasi, oynandi, tarihYaz, turnuvaVerisiIcin } from "@/lib/turnuva";
-import { Cerceve, R, Rozet, fazlaParametre, logolar, resim, yok } from "../../ortak";
+import { Cerceve, R, Rozet, fazlaParametre, logolar, resim, tamKimlik, yok } from "../../ortak";
 
 // Mac sonucu karti (Instagram 4:5)
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (fazlaParametre(req)) return yok();
-  const id = Number((await params).id);
-  if (!Number.isInteger(id) || id <= 0) return yok();
+  const id = tamKimlik((await params).id);
+  if (id === null) return yok();
   const tid = await macTurnuvasi(id);
   if (tid === null) return yok();
   const v = await turnuvaVerisiIcin(tid);

@@ -28,6 +28,16 @@ export default function AyarFormu({ a }: { a: Ayarlar }) {
         <p className="y-soluk">IBAN boşken sitede &quot;IBAN bilgisi kısa süre içinde paylaşılacak&quot; yazar.</p>
       </section>
 
+      {/* Derin, 2026-12-09: basvuru formundaki uc resmi belge ve katilim ucreti. Link bossa sayfada "Bağlantı yakında eklenecek" yazar. */}
+      <section className="y-kart">
+        <h2>İYTE Cup başvuru belgeleri</h2>
+        <label>Katılım ücreti (TL, takım başına)<input name="basvuru_ucret" type="number" min={0} defaultValue={a.basvuru_ucret} required /></label>
+        <label>Halı Saha Oyun ve Turnuva Kuralları (Kural Kitapçığı) linki<input name="basvuru_belge_kural" type="url" defaultValue={a.basvuru_belge_kural} placeholder="https://drive.google.com/..." /></label>
+        <label>Katılım Şartları ve Takım Sözleşmesi linki<input name="basvuru_belge_sozlesme" type="url" defaultValue={a.basvuru_belge_sozlesme} placeholder="https://drive.google.com/..." /></label>
+        <label>Katılım Feragat ve Sorumluluk Kabul Formu linki<input name="basvuru_belge_feragat" type="url" defaultValue={a.basvuru_belge_feragat} placeholder="https://drive.google.com/..." /></label>
+        <p className="y-soluk">Yalnız https:// ile başlayan linkler kabul edilir (Google Drive&apos;da &quot;bağlantıya sahip olan herkes görüntüleyebilir&quot; olarak paylaş). Boş bırakılan belgenin adı başvuru sayfasında yine görünür, yanında &quot;Bağlantı yakında eklenecek&quot; yazar. Ücret, başvuru sayfasındaki metinlerde &quot;4.000 TL&quot; biçiminde çıkar.</p>
+      </section>
+
       <section className="y-kart">
         <h2>WhatsApp grupları</h2>
         <label>Ana sayfadaki grup düğmeleri (her satır: Ad | davet linki)

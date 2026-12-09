@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { db } from "./db";
-import { istemciIp } from "./sinir";
+import { istemciIp, sinirAsildi } from "./sinir";
 
 // Yonetim paneli girisi: tek sifre (YONETIM_SIFRESI) + imzali, HttpOnly oturum cerezi.
 // Cerez = "<bitis_ms>.<hmac>"; sunucuda veri tutulmaz. Sifre degisirse (OTURUM_SIRRI yoksa) tum oturumlar duser.
@@ -64,6 +64,10 @@ export async function girisDene(sifre: string): Promise<GirisSonuc> {
   await sql`delete from giris_deneme where zaman < now() - interval '1 day'`;
   const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from giris_deneme where ip = ${ip} and zaman > now() - make_interval(mins => ${PENCERE_DK})`;
   if (n >= AZAMI_DENEME) return { hata: `Çok fazla deneme. ${PENCERE_DK} dakika sonra tekrar dene.` };
+  // Yukaridaki sayim ile asagidaki kayit ayri sorgular: ayni anda gonderilen istekler hepsi "henuz dolmadi" gorebilir.
+  // Atomik sayac bu yarisi kapatir (guvenlik denetimi 2026-12-09). Tum IP'ler icin ortak bir kilit bilerek yok: saldirgan
+  // onu doldurup yoneticiyi panelden kilitleyebilirdi; dagitik denemeye karsi koruma uzun, rastgele YONETIM_SIFRESI'dir.
+  if (await sinirAsildi("giris", AZAMI_DENEME * 2, PENCERE_DK)) return { hata: `Çok fazla deneme. ${PENCERE_DK} dakika sonra tekrar dene.` };
   if (!timingSafeEqual(ozet(sifre), ozet(beklenen))) {
     await sql`insert into giris_deneme (ip) values (${ip})`;
     return { hata: "Şifre yanlış." };

@@ -5,6 +5,8 @@ import { EPOSTA, ILETISIM } from "@/lib/ortak";
 import { ARKA_UST, FORMA_RENKLER, FORMA_RENK_SIRA, gorselYolu, type FormaRenk, type VitrinGorsel } from "@/lib/forma-ortak";
 import { siparisAction, type SiparisSonuc } from "./islemler";
 import BotTuzagi from "@/components/BotTuzagi";
+import RobotKontrol from "@/components/RobotKontrol";
+import { uygunsuz } from "@/lib/kufur";
 import { Chakra_Petch } from "next/font/google";
 
 // Numara: gercek formadaki koseli (pahli) kolej rakamlarina en yakin acik font (denetim 2026-12-02: Barlow yuvarlak kaliyordu)
@@ -13,6 +15,9 @@ const NUMARA = { fontFamily: "var(--font-numara), var(--font-barlow-c), sans-ser
 
 const TL = (n: number) => `${n.toLocaleString("tr-TR")} TL`;
 const YAZI = { fontFamily: "var(--font-barlow-c), sans-serif" } as const;
+// Baski rengi fotograftaki IZTECH yazisindan olculdu (Derin, 2026-12-03: "yazilan cok parlak duruyor"): saf beyaz/bordo
+// yerine kumasa basilmis kirik ton; hafif bulaniklik fotografin netligine uyar.
+const BASKI: Record<FormaRenk, string> = { kirmizi: "#E2D6D5", beyaz: "#7A1A1E" };
 
 // Gercek forma fotograflari (Derin'in iyte1/iyte2.png'si, 2026-11-27; public/img/forma). Arka yuzde "bos" surumde
 // fotograftaki 10 numara silinmistir; isim/numara yazilinca bunun ustune ayni duzende basilir.
@@ -26,8 +31,8 @@ function Arka({ renk, isim, numara, yazi, kucuk }: { renk: FormaRenk; isim: stri
   const r = FORMA_RENKLER[renk];
   const ornek = yazi && !isim && !numara; // yazi secili ama bos: fotograftaki ornek 10 gorunur
   const bos = !ornek;
-  const ic = r.yazi; // numara ve isim dolgusu (kirmizida beyaz, beyazda bordo)
-  const cizgi = r.govde; // numaradaki ince ic kontur, govde renginde
+  const ic = BASKI[renk]; // numara ve isim dolgusu (kirmizida kirik beyaz, beyazda koyu bordo)
+  const cizgi = renk === "kirmizi" ? "#84181D" : "#EDEDED"; // numaradaki ince ic kontur, kumas renginde
   const etiket = !yazi ? `${r.ad} formanın arkası: ${ARKA_UST}, isimsiz` : ornek ? `${r.ad} formanın arkası: ${ARKA_UST}, örnek 10 numara` : `${r.ad} formanın arkası: ${ARKA_UST}${numara ? `, ${numara} numara` : ""}${isim ? `, ${isim}` : ""}`;
   // Iki hane: rakamlar arasi bosluk (letterSpacing) korunarak kutuya sigdirilir; dis konturlar birbirine degmez.
   // letterSpacing son rakamin sagina da bosluk ekler; x 482 + 35 ile murekkepli alan IZTECH ile ayni eksende kalir.
@@ -39,7 +44,7 @@ function Arka({ renk, isim, numara, yazi, kucuk }: { renk: FormaRenk; isim: stri
       {/* Numarasiz surum onceden yuklenir: ilk harf yazilinca bir an 10'lu fotografin ustunde isim gorunmesin */}
       {!kucuk && !bos && <link rel="preload" as="image" href={FOTO(renk, "arka-bos")} />}
       {yazi && bos && (
-        <svg viewBox="0 0 900 1531" aria-hidden>
+        <svg viewBox="0 0 900 1531" aria-hidden className="fm-baski">
           {numara && (
             <g style={NUMARA} fontWeight="700" fontSize="560" textAnchor="middle" letterSpacing="70">
               {[{ s: ic, w: 30 }, { s: cizgi, w: 12 }, { s: "none", w: 0 }].map((k, i) => (
@@ -98,6 +103,9 @@ export default function FormaIstemci({ hedef, bedenler, fiyat, kapora, yaziUcret
   const [gorunum, setGorunum] = useState<Gorunum>("arka");
   const [kopya, setKopya] = useState("");
   const arka = isim.toLocaleUpperCase("tr").replace(/[^A-ZÇĞİÖŞÜ .'-]/g, "").slice(0, 12);
+  // Uygunsuz ifade onizlemede de basilmaz; sunucu da reddeder
+  const arkaKotu = arka !== "" && uygunsuz(arka);
+  const arkaGoster = arkaKotu ? "" : arka;
   const toplam = fiyat + (yazi ? yaziUcret : 0) + (logo3d ? logo3dUcret : 0);
   const foto = typeof gorunum === "number" ? gorseller.find((g) => g.id === gorunum) : undefined;
 
@@ -123,19 +131,19 @@ export default function FormaIstemci({ hedef, bedenler, fiyat, kapora, yaziUcret
               // eslint-disable-next-line @next/next/no-img-element
               <img className="fm-yuklu" src={gorselYolu(foto)} alt={foto.aciklama || "Forma lansman fotoğrafı"} />
             ) : gorunum === "arka" ? (
-              <Arka renk={renk} isim={arka} numara={numara} yazi={yazi} />
+              <Arka renk={renk} isim={arkaGoster} numara={numara} yazi={yazi} />
             ) : gorunum === "on" ? (
               <Foto src={FOTO(renk, "on")} oran={ORAN.on} alt={`${FORMA_RENKLER[renk].ad} formanın önü${logo3d ? ", göğüste 3D kabartmalı rozet" : ""}`}>{logo3d && <Logo3d />}</Foto>
             ) : (
               <Foto src={FOTO(renk, "takim")} oran={ORAN.takim} alt={`${FORMA_RENKLER[renk].ad} takım: forma, şort ve tozluk`} />
             )}
-            {!foto && <figcaption>{FORMA_RENKLER[renk].ad} forma · {GORUNUM_AD[gorunum as keyof typeof GORUNUM_AD].toLocaleLowerCase("tr")}{gorunum === "arka" && yazi && (arka || numara) ? " · senin baskınla" : ""}</figcaption>}
+            {!foto && <figcaption>{FORMA_RENKLER[renk].ad} forma · {GORUNUM_AD[gorunum as keyof typeof GORUNUM_AD].toLocaleLowerCase("tr")}{gorunum === "arka" && yazi && (arkaGoster || numara) ? " · senin baskınla" : ""}</figcaption>}
           </figure>
           <div className="fm-kucukler" role="group" aria-label="Görseller">
             {(["arka", "on", "takim"] as const).map((g) => (
               <button key={g} type="button" className="fm-k-foto" aria-pressed={gorunum === g} aria-label={`${FORMA_RENKLER[renk].ad} forma: ${GORUNUM_AD[g].toLocaleLowerCase("tr")}`} onClick={() => setGorunum(g)}>
                 {g === "arka"
-                  ? <Arka renk={renk} isim={arka} numara={numara} yazi={yazi} kucuk />
+                  ? <Arka renk={renk} isim={arkaGoster} numara={numara} yazi={yazi} kucuk />
                   // eslint-disable-next-line @next/next/no-img-element
                   : <img src={FOTO(renk, g)} alt="" loading="lazy" />}
                 <span>{GORUNUM_AD[g]}</span>
@@ -154,9 +162,9 @@ export default function FormaIstemci({ hedef, bedenler, fiyat, kapora, yaziUcret
           <p className="fm-jogo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {jogo && <img src={gorselYolu(jogo)} alt="JOGO" />}
-            <span><b>JOGO</b> iş birliğiyle</span>
+            <span>İYTE Futbol <i aria-hidden>×</i> <b>JOGO</b> iş birliği</span>
           </p>
-          <h1 id="siparis-b">İYTE Futbol Forması</h1>
+          <h2 id="siparis-b">İYTE Futbol Forması</h2>
           <p className="fm-fiyat">{TL(fiyat)} <small>· kapora {TL(kapora)}</small></p>
           <p className="fm-ozet">Topluluğun forması geldi. Tek tek değil, parti parti üretiliyor: {hedef} kişi olunca sipariş veriliyor.</p>
 
@@ -215,6 +223,7 @@ export default function FormaIstemci({ hedef, bedenler, fiyat, kapora, yaziUcret
                 {yazi && (
                   <div className="s-yan fm-yazi">
                     <label>İsim (en çok 12 harf)<input name="arka_isim" value={arka} onChange={(e) => { setIsim(e.target.value); setGorunum("arka"); }} onFocus={() => setGorunum("arka")} maxLength={12} autoCapitalize="characters" /></label>
+                    {arkaKotu && <p className="s-hata fm-uyari" role="alert">Forma arkasına bu ifade yazılamaz. Başka bir isim yaz.</p>}
                     <label>Numara<input name="numara" type="number" min={1} max={99} inputMode="numeric" value={numara} onChange={(e) => { setNumara(e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 2)); setGorunum("arka"); }} onFocus={() => setGorunum("arka")} /></label>
                   </div>
                 )}
@@ -237,6 +246,7 @@ export default function FormaIstemci({ hedef, bedenler, fiyat, kapora, yaziUcret
                 <div className="fm-alt"><dt>Parti dolunca</dt><dd>{TL(Math.max(0, toplam - kapora))}</dd></div>
               </dl>
 
+              <RobotKontrol key={durum.rn || "ilk"} />
               {durum.hata && <p className="s-hata" role="alert">{durum.hata}</p>}
               <div className="s-dugme">
                 <button className="btn" type="submit" disabled={bekliyor}>{bekliyor ? "Gönderiliyor…" : `Sipariş ver · ${TL(kapora)} kapora`}</button>

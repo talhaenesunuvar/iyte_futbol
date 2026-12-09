@@ -4,12 +4,13 @@ import { Cerceve, R, Rozet, fazlaParametre, logolar, resim, tid, yok } from "../
 // Grup puan tablosu (Instagram 4:5). ?t=<turnuvaId> verilmezse sitedeki turnuva.
 export async function GET(req: Request, { params }: { params: Promise<{ harf: string }> }) {
   if (fazlaParametre(req, ["t"])) return yok();
-  const harf = (await params).harf.toUpperCase();
+  const harf = (await params).harf;
   if (!/^[A-P]$/.test(harf)) return yok();
+  if (new URL(req.url).searchParams.has("t") && tid(req) === null) return yok();
   const t = tid(req);
   const v = t ? await turnuvaVerisiIcin(t) : await turnuvaVerisi();
   if (!v) return yok();
-  const satirlar = puanDurumu(v.takimlar, v.maclar).get(harf);
+  const satirlar = puanDurumu(v.takimlar, v.maclar, v.cezalar).get(harf);
   if (!satirlar?.length) return yok();
   const lg = await logolar(v.turnuva.id);
   const oynanan = v.maclar.filter((m) => m.asama === "grup" && m.grup === harf);
@@ -29,7 +30,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ harf: st
             <span style={{ width: W.no, fontSize: 52, fontWeight: 800, fontStyle: "italic" }}>{i + 1}</span>
             <div style={{ display: "flex", alignItems: "center", gap: 18, width: W.ad }}>
               <Rozet t={s.takim} logo={lg.get(s.takim.id)} boy={72} halka={i < 2 ? R.beyaz : undefined} />
-              <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05, maxWidth: W.ad - 100 }}>{s.takim.ad}</span>
+              <div style={{ display: "flex", flexDirection: "column", maxWidth: W.ad - 100 }}>
+                <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05 }}>{s.takim.ad}</span>
+                {/* Puan cezasi (Derin, 2026-12-09): P zaten dusulmus; silinen puan adin altinda */}
+                {s.CZ > 0 && <span style={{ fontSize: 24, fontWeight: 700, marginTop: 4, color: i < 2 ? "#F2C94C" : R.bordo }}>{`Puan cezası −${s.CZ}`}</span>}
+              </div>
             </div>
             {kolon.map((c) => (
               <span key={c} style={{ display: "flex", justifyContent: "center", width: W.k, fontSize: c === "P" ? 52 : 38, fontWeight: c === "P" ? 800 : 600, fontStyle: c === "P" ? "italic" : "normal" }}>
@@ -39,7 +44,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ harf: st
           </div>
         ))}
         <div style={{ display: "flex", marginTop: "auto", fontSize: 28, fontWeight: 600, color: "#6b6e72" }}>
-          {`${oynanan.filter((m) => m.ev_gol !== null).length}/${oynanan.length} maç oynandı · İlk 2 takım bir üst tura çıkar`}
+          {`${oynanan.filter((m) => m.ev_gol !== null).length}/${oynanan.length} maç oynandı · İlk 2 takım bir üst tura çıkar${satirlar.some((s) => s.CZ > 0) ? " · Puanlar cezalar düşülmüş hâliyle" : ""}`}
         </div>
       </div>
     </Cerceve>,

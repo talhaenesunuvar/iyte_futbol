@@ -6,8 +6,9 @@ import "../../turnuva.css";
 import "../../ekip.css";
 import UstMenu from "@/components/UstMenu";
 import AltKisim from "@/components/AltKisim";
-import { ASAMA_AD, kazanan, oynandi, oyuncuIstatistik, takimTurnuvasi, tarihYaz, turnuvaVerisiIcin } from "@/lib/turnuva";
+import { ASAMA_AD, kazanan, oynandi, oyuncuIstatistik, takimCezalari, takimTurnuvasi, tarihYaz, turnuvaVerisiIcin } from "@/lib/turnuva";
 import TakimRozet, { TakimAdi } from "../../TakimRozet";
+import CezaRozet from "../../CezaRozet";
 import { OG_BASE, SITE_AD } from "@/lib/site";
 
 // Takim sayfasi (Derin, 2026-11-23): kadro, her oyuncunun yasi, golu, asisti ve kartlari; takimin maclari.
@@ -71,6 +72,9 @@ async function Icerik({ params }: { params: Promise<{ id: string }> }) {
   }
   const kartlar = v.kartlar.filter((x) => x.takim_id === id);
   const sari = kartlar.filter((x) => x.renk === "sari").length, kirmizi = kartlar.length - sari;
+  // Puan cezalari (Derin, 2026-12-09): grup puanindan silinen puanlar ve sebepleri
+  const cezalar = takimCezalari(v.cezalar, id);
+  const cezaToplam = cezalar.reduce((s, c) => s + c.puan, 0);
 
   return (
     <>
@@ -82,6 +86,8 @@ async function Icerik({ params }: { params: Promise<{ id: string }> }) {
             <p className="s-etiket" style={{ color: "rgba(255,255,255,.75)" }}>Takım{t.grup ? ` · ${t.grup} Grubu` : ""}</p>
             <h1>{t.ad}</h1>
             <p className="ek-alt"><span>{kadro.length} oyuncu</span><span>{oynanan.length} maç</span></p>
+            {/* Popover icinde blok ogeler var: <p> disinda durmali */}
+            {cezalar.length > 0 && <div className="ek-ceza-d"><CezaRozet id={`t${t.id}`} takim={t.ad} cezalar={cezalar} /></div>}
           </div>
         </div>
         <dl className="ek-sayi">
@@ -91,8 +97,21 @@ async function Icerik({ params }: { params: Promise<{ id: string }> }) {
           <div><dt>Atılan gol</dt><dd>{AG}</dd></div>
           <div><dt>Yenilen gol</dt><dd>{YG}</dd></div>
           <div><dt>Kart</dt><dd><span className="kart-i sari" aria-hidden /> {sari} <span className="kart-i kirmizi" aria-hidden /> {kirmizi}</dd></div>
+          {cezaToplam > 0 && <div className="ek-ceza"><dt>Puan cezası</dt><dd>−{cezaToplam}</dd></div>}
         </dl>
       </section>
+
+      {cezalar.length > 0 && (
+        <section className="kap ek-bolum" id="cezalar">
+          <h2 className="s-h2">Puan cezaları</h2>
+          <p className="ek-bos">Grup puan durumunda bu takımın puanından toplam {cezaToplam} puan silindi.</p>
+          <ul className="ek-cezalar">
+            {cezalar.map((c) => (
+              <li key={c.id}><b>−{c.puan} puan</b><span>Sebep: {c.sebep}</span><small>{tarihYaz(c.olusturma)}</small></li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="kap ek-bolum" id="kadro">
         <h2 className="s-h2">Kadro</h2>

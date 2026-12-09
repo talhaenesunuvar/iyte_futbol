@@ -10,7 +10,9 @@ import { KISA_HARITA_HOST, haritaLinkiMi, konumCoz, konumMetni, linktenKonum } f
 
 export type AyarSonuc = { hata?: string; tamam?: boolean };
 
-const SAYISAL = new Set(["forma_fiyat", "forma_kapora", "forma_hedef", "forma_yazi_ucret", "forma_logo3d_ucret"]);
+const SAYISAL = new Set(["forma_fiyat", "forma_kapora", "forma_hedef", "forma_yazi_ucret", "forma_logo3d_ucret", "basvuru_ucret"]);
+// IYTE Cup basvuru belgeleri (Derin, 2026-12-09): yalniz https linki
+const BELGE = new Set(["basvuru_belge_kural", "basvuru_belge_sozlesme", "basvuru_belge_feragat"]);
 
 // Kisa Google Haritalar linkini (maps.app.goo.gl) yonlendirmeleri izleyerek acar ve koordinati cikarir.
 // Yalniz Google Haritalar adresleri izlenir; bulunamazsa "" doner (sayfada harita yerine yalniz dugme gorunur).
@@ -44,7 +46,7 @@ export async function ayarKaydet(_: AyarSonuc, f: FormData): Promise<AyarSonuc> 
     let v = metin(f, k, k === "whatsapp_gruplar" ? 2000 : 600);
     if (SAYISAL.has(k)) {
       const n = Number(v);
-      if (!Number.isInteger(n) || n < 0) return { hata: "Fiyat, kapora ve kişi sayısı tam sayı olmalı." };
+      if (!Number.isInteger(n) || n < 0) return { hata: "Fiyat, kapora, ücret ve kişi sayısı tam sayı olmalı." };
     }
     if (k === "whatsapp_gruplar") {
       const kotu = whatsappHata(v);
@@ -54,7 +56,8 @@ export async function ayarKaydet(_: AyarSonuc, f: FormData): Promise<AyarSonuc> 
     if (k === "iban" && v && !/^TR\d{2}( ?\d{4}){5} ?\d{2}$/.test(v)) return { hata: "IBAN TR ile başlayan 26 karakter olmalı." };
     if (k === "koy_konum") continue; // koy_harita'dan turetilir
     if (k === "koy_harita" && v && !konumCoz(v) && !haritaLinkiMi(v)) return { hata: "Konum için Google Haritalar linki (https://maps.app.goo.gl/... ya da https://www.google.com/maps/...) ya da \"enlem, boylam\" yaz." };
-    if ((k === "okul_randevu_url" || k === "koy_url") && v && !/^(https:\/\/|\/(?!\/))/.test(v)) return { hata: "Linkler https:// ya da / ile başlamalı." };
+    if ((k === "okul_randevu_url" || k === "koy_url") && v && !/^(https:\/\/|\/(?![/\\]))/.test(v)) return { hata: "Linkler https:// ya da / ile başlamalı." };
+    if (BELGE.has(k) && v && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(v)) return { hata: "Başvuru belgesi linkleri https:// ile başlamalı (örn. https://drive.google.com/...)." };
     yeni.push([k, v]);
   }
   if (Number(f.get("forma_kapora")) > Number(f.get("forma_fiyat"))) return { hata: "Kapora fiyattan büyük olamaz." };

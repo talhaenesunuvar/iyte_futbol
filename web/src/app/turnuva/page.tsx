@@ -5,11 +5,12 @@ import UstMenu from "@/components/UstMenu";
 import AltKisim from "@/components/AltKisim";
 import { OG_BASE, SITE_AD } from "@/lib/site";
 import {
-  ASAMA_AD, DURUM_AD, MEVKI_KISA, SIRALI_ASAMA, asistKralligi, basvuruTurnuvasi, macinOyuncusu, macinOyuncusuSayilari, elemeKuraKaydi, golKralligi, kazanan, oynandi, oyuncuBul, oyuncuIstatistik, puanDurumu, tarihYaz, turnuvaVerisi,
+  ASAMA_AD, DURUM_AD, MEVKI_KISA, SIRALI_ASAMA, asistKralligi, basvuruTurnuvasi, macinOyuncusu, macinOyuncusuSayilari, elemeKuraKaydi, golKralligi, kazanan, oynandi, oyuncuBul, oyuncuIstatistik, puanDurumu, takimCezalari, tarihYaz, turnuvaVerisi,
   type Gol, type Kart, type Mac, type Oyuncu, type Takim,
 } from "@/lib/turnuva";
 import Agac from "./Agac";
 import CanliYenile from "./CanliYenile";
+import CezaRozet from "./CezaRozet";
 import PaylasDugmesi from "./PaylasDugmesi";
 import TakimRozet, { TakimAdi } from "./TakimRozet";
 
@@ -78,9 +79,9 @@ function Bos({ bt }: { bt: BT }) {
 type V = NonNullable<Awaited<ReturnType<typeof turnuvaVerisi>>>;
 
 function Icerik({ v, elemeKura, bt }: { v: V; elemeKura: boolean; bt: BT }) {
-  const { turnuva: t, takimlar, maclar, goller, oyuncular, kartlar } = v;
+  const { turnuva: t, takimlar, maclar, goller, oyuncular, kartlar, cezalar } = v;
   const ad = new Map(takimlar.map((k) => [k.id, k]));
-  const puan = puanDurumu(takimlar, maclar);
+  const puan = puanDurumu(takimlar, maclar, cezalar);
   const kral = golKralligi(goller, takimlar).slice(0, 10);
   const asist = asistKralligi(goller, takimlar).slice(0, 10);
   const canlilar = maclar.filter((m) => m.canli && m.ev_id !== null && m.dep_id !== null);
@@ -196,13 +197,17 @@ function Icerik({ v, elemeKura, bt }: { v: V; elemeKura: boolean; bt: BT }) {
                   <tbody>
                     {satirlar.map((s, i) => (
                       <tr key={s.takim.id} className={i < 2 ? "cikan" : undefined}>
-                        <th scope="row" className="takim"><span className="no">{i + 1}</span><Link className="tk-bag" href={`/turnuva/takim/${s.takim.id}`}><TakimAdi t={s.takim} boy={20} /></Link></th>
+                        <th scope="row" className="takim">
+                          <span className="no">{i + 1}</span><Link className="tk-bag" href={`/turnuva/takim/${s.takim.id}`}><TakimAdi t={s.takim} boy={20} /></Link>
+                          <CezaRozet id={`p${s.takim.id}`} takim={s.takim.ad} cezalar={takimCezalari(cezalar, s.takim.id)} />
+                        </th>
                         <td>{s.O}</td><td>{s.G}</td><td>{s.B}</td><td>{s.M}</td><td>{s.AG}</td><td>{s.YG}</td>
                         <td>{s.AV > 0 ? `+${s.AV}` : s.AV}</td><td className="p">{s.P}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                {satirlar.some((s) => s.CZ > 0) && <p className="ceza-not" style={{ padding: "0 14px 12px" }}>Puan sütunu cezalar düşülmüş hâlidir. Bordo işarete dokun, sebebi görünsün.</p>}
               </div>
             ))}
           </div>
@@ -292,7 +297,7 @@ function Icerik({ v, elemeKura, bt }: { v: V; elemeKura: boolean; bt: BT }) {
         <h2>Başvuru</h2>
         {bt ? (
           <>
-            <p className="s-aciklama">Takımını yaz; kaptanın okul e-postası (@std.iyte.edu.tr ya da @iyte.edu.tr) zorunlu. Başvurun onaylanınca seninle iletişime geçeriz.</p>
+            <p className="s-aciklama">Resmî takım başvuru formunu takım kaptanı doldurur: takım ve kaptan bilgileri, Kulüpler Birliği temsilcisi, en az 5 kişilik kadro ve onaylar. Başvurun onaylanınca seninle iletişime geçeriz.</p>
             <BasvuruKarti bt={bt} />
           </>
         ) : (

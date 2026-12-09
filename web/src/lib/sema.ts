@@ -2,7 +2,7 @@
 // Yeni sutun gerekirse sona "alter table ... add column if not exists" eklenir.
 // SEMAYI DEGISTIRINCE SEMA_SURUM'U ARTIR: soguk acilista sema yalnizca kayitli surum eskiyse calisir
 // (ALTER TABLE, sutun varken bile tablo kilidi alir; her yeni sunucu orneginde calismasin).
-export const SEMA_SURUM = "8";
+export const SEMA_SURUM = "9";
 export const SEMA = /* sql */ `
 create table if not exists ayar (
   anahtar text primary key,
@@ -209,4 +209,27 @@ alter table turnuva add column if not exists eleme_kura_zaman timestamptz;
 -- V8 (2026-12-03, Derin): macin oyuncusu (kadrodan ya da serbest ad)
 alter table mac add column if not exists mvp_id int references oyuncu(id) on delete set null;
 alter table mac add column if not exists mvp_ad text not null default '';
+-- V9 (2026-12-09, Derin): gruplarda puan silme cezasi (bir takima birden cok ceza; puan durumunda toplami dusulur)
+create table if not exists puan_ceza (
+  id serial primary key,
+  turnuva_id int not null references turnuva(id) on delete cascade,
+  takim_id int not null references takim(id) on delete cascade,
+  puan int not null check (puan > 0),
+  sebep text not null,
+  olusturma timestamptz not null default now()
+);
+create index if not exists puan_ceza_turnuva on puan_ceza (turnuva_id);
+-- V9 (2026-12-09, Derin): IYTE CUP resmi basvuru formu. kaptan_bilgi = "Ad Soyad – Okul No – Bölüm / Sınıf" (kaptan sutunu
+-- ad soyadla dolmaya devam eder), temsilci = Kulupler Birligi temsilcisi, forma_durumu: ozel | tek_renk | kararsiz,
+-- onaylar = onay kutularinin surumu + zamani ("v1 2026-12-09T..."). eposta artik formda yok (sutun kalir, bos yazilir).
+alter table basvuru add column if not exists instagram text not null default '';
+alter table basvuru add column if not exists kaptan_bilgi text not null default '';
+alter table basvuru add column if not exists temsilci text not null default '';
+alter table basvuru add column if not exists forma_durumu text not null default '';
+alter table basvuru add column if not exists onaylar text not null default '';
+-- Robot dogrulamasi (Derin, 2026-12-02): kullanilmis jetonlar (tek kullanim; bkz. lib/robot.ts)
+create table if not exists robot_jeton (
+  tuz text primary key,
+  zaman timestamptz not null default now()
+);
 `;

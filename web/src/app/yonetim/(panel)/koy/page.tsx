@@ -4,6 +4,7 @@ import { waNumara } from "@/lib/islem";
 import { SLOTLAR } from "@/lib/koy-sahasi";
 import { acAction, iptalAction, kapatAction } from "./islemler";
 import ElleRandevu from "./ElleRandevu";
+import OnayliDugme from "@/components/OnayliDugme";
 
 export const metadata = { title: "Köy Sahası" };
 
@@ -52,7 +53,7 @@ export default async function KoyPanel() {
                       <td>{baslik(tarih)}</td><td>{SLOTLAR[r.slot]?.etiket}</td>
                       <td>{r.ad} · <a href={`https://wa.me/${waNumara(r.telefon)}`} target="_blank" rel="noopener noreferrer">0{r.telefon}</a> <code className="y-soluk">{r.kod}</code></td>
                       <td>{r.notu}</td>
-                      <td className="sag"><form action={iptalAction}><input type="hidden" name="id" value={r.id} /><button className="y-btn tehlike kucuk">İptal</button></form></td>
+                      <td className="sag"><form action={iptalAction}><input type="hidden" name="id" value={r.id} /><OnayliDugme className="y-btn tehlike kucuk" soru={`${r.ad} adına ${baslik(tarih)} ${SLOTLAR[r.slot]?.etiket ?? ""} randevusu iptal edilsin mi?`}>İptal</OnayliDugme></form></td>
                     </tr>
                   )),
                 ])}

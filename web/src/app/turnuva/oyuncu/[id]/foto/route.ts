@@ -11,7 +11,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   return new Response(Buffer.from(m[2], "base64"), {
     headers: {
       "Content-Type": m[1],
-      "Cache-Control": "public, max-age=31536000, immutable",
+      // Bir gun: ogrenci fotografinin kaldirilmasini isterse eski adres tarayicilarda bir yil kalmasin
+      "Cache-Control": "public, max-age=86400",
       "X-Content-Type-Options": "nosniff",
       // Ogrenci fotograflari gorsel aramasina girmesin
       "X-Robots-Tag": "noindex, noimageindex",

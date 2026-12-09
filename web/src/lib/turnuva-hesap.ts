@@ -65,11 +65,21 @@ export const sonrakiAsama = (a: Asama): Asama | null => {
 // sira n -> sonraki turda ceil(n/2); tek ise ev, cift ise deplasman
 export const sonrakiYer = (sira: number) => ({ sira: Math.ceil(sira / 2), taraf: sira % 2 === 1 ? ("ev" as const) : ("dep" as const) });
 
-export type PuanSatiri = { takim: Takim; O: number; G: number; B: number; M: number; AG: number; YG: number; AV: number; P: number };
+// PUAN CEZASI (Derin, 2026-12-09: "takimlara ceza olarak puan siliyoruz"). Bir takimin birden cok cezasi olabilir;
+// puan durumunda toplami puandan dusulur. olusturma ISO metin.
+export type PuanCeza = { id: number; takim_id: number; puan: number; sebep: string; olusturma: string };
+export const takimCezalari = (cezalar: PuanCeza[], takimId: number) => cezalar.filter((c) => c.takim_id === takimId);
 
-export function puanDurumu(takimlar: Takim[], maclar: Mac[]): Map<string, PuanSatiri[]> {
+// CZ: cezalarla silinen toplam puan; P cezalar dusulmus puandir (siralama, eleme ve gorseller bunu kullanir)
+export type PuanSatiri = { takim: Takim; O: number; G: number; B: number; M: number; AG: number; YG: number; AV: number; P: number; CZ: number };
+
+export function puanDurumu(takimlar: Takim[], maclar: Mac[], cezalar: PuanCeza[] = []): Map<string, PuanSatiri[]> {
   const satir = new Map<number, PuanSatiri>();
-  for (const t of takimlar) if (t.grup) satir.set(t.id, { takim: t, O: 0, G: 0, B: 0, M: 0, AG: 0, YG: 0, AV: 0, P: 0 });
+  for (const t of takimlar) if (t.grup) satir.set(t.id, { takim: t, O: 0, G: 0, B: 0, M: 0, AG: 0, YG: 0, AV: 0, P: 0, CZ: 0 });
+  for (const c of cezalar) {
+    const s = satir.get(c.takim_id);
+    if (s) { s.CZ += c.puan; s.P -= c.puan; }
+  }
   for (const m of maclar) {
     if (m.asama !== "grup" || !oynandi(m) || m.ev_id === null || m.dep_id === null) continue;
     const e = satir.get(m.ev_id), d = satir.get(m.dep_id);
@@ -226,4 +236,67 @@ export function macinOyuncusuSayilari(maclar: Mac[], oyuncular: Oyuncu[]) {
     if (e) e.n++; else say.set(k, { ...x, n: 1 });
   }
   return [...say.values()].sort((a, b) => b.n - a.n || a.ad.localeCompare(b.ad, "tr"));
+}
+
+// IYTE CUP BASVURUSU (Derin, 2026-12-09: Google Forms icin yazdigi tam metin siteye uyarlandi)
+// Ozel forma kullanim durumu: kisa ad panel/Excel icin
+export const FORMA_DURUMLARI = ["ozel", "tek_renk", "kararsiz"] as const;
+export type FormaDurumu = (typeof FORMA_DURUMLARI)[number];
+export const FORMA_DURUM_AD: Record<FormaDurumu, string> = {
+  ozel: "Özel forma (topluluk logolu)",
+  tek_renk: "Tek renk forma/tişört veya yelek",
+  kararsiz: "Henüz karar vermedi",
+};
+// Kadro siniri: maca cikis en az 5 oyuncu (Derin); ust sinir ve metin boyu bizim
+export const KADRO_EN_AZ = 5;
+export const KADRO_EN_COK = 25;
+export const KADRO_AZAMI_KARAKTER = 4000;
+
+// "İYTE Cup" + "2027" -> "İYTE CUP 2027" (Derin'in baslik bicimi)
+export const basvuruOnEki = (ad: string, sezon: string) => `${ad.toLocaleUpperCase("tr")}${sezon ? ` ${sezon}` : ""}`;
+// Ayardaki ucret ("4000") -> "4.000 TL"; sayi degilse yazildigi gibi
+export function ucretYaz(s: string) {
+  const n = Number(s.trim());
+  return s.trim() !== "" && Number.isFinite(n) ? `${n.toLocaleString("tr-TR")} TL` : s.trim();
+}
+// Instagram kullanici adi: "@ad", "ad" ya da instagram.com/ad girilebilir -> "@ad"; gecersizse null
+export function instagramNormal(s: string): string | null {
+  const a = s.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/[/?#].*$/, "").replace(/^@/, "").toLowerCase();
+  return /^[a-z0-9._]{1,30}$/.test(a) ? `@${a}` : null;
+}
+
+// Basvuru kadro satiri -> oyuncu alanlari. Yeni bicim "Ad Soyad – Okul No – Bölüm – Telefon"; eski bicimler
+// ("Ad Soyad, 10", "10 Ad Soyad") de calisir. Telefon oyuncu tablosuna yazilmaz. Akademik unvan bolum sayilmaz.
+const UNVAN = /^(prof|doç|doc|dr|öğr|ogr|arş|ars|araş|aras|öğretim|ogretim|akademisyen|personel)/i;
+export function kadroSatiriCoz(satir: string): { ad: string; numara: number | null; bolum: string; ogrenci_no: string } {
+  let parca = satir.split(/\s*[–—|;,\t]\s*|\s+-\s+/).map((x) => x.trim()).filter(Boolean);
+  // Yalniz tireyle yazilmis satir: "Ali Yılmaz-290201001-Bilgisayar"
+  if (parca.length === 1 && /\d/.test(satir) && satir.includes("-")) parca = satir.split("-").map((x) => x.trim()).filter(Boolean);
+  // Egik cizgiyle yazilmis satir: "Ali Yılmaz / 290201001 / Bilgisayar / 0555..."
+  if (parca.length === 1 && /\d{5}/.test(satir) && satir.includes("/")) parca = satir.split("/").map((x) => x.trim()).filter(Boolean);
+  let ad = parca[0] ?? "";
+  let numara: number | null = null;
+  const bas = /^(\d{1,2})\s*[.)\-:]?\s+(.+)$/.exec(ad);
+  if (bas) { numara = Number(bas[1]); ad = bas[2]; }
+  let bolum = "", ogrenci_no = "";
+  for (const p of parca.slice(1)) {
+    const rakam = p.replace(/[\s()+]/g, "");
+    if (/^\d{1,2}$/.test(rakam)) { if (numara === null) numara = Number(rakam); continue; }
+    if (/^\d+$/.test(rakam) && /^(0?5\d{9}|905\d{9})$/.test(rakam)) continue; // telefon
+    if (/^[0-9A-Za-z]{5,20}$/.test(rakam) && /\d{5}/.test(rakam)) { if (!ogrenci_no) ogrenci_no = rakam; continue; }
+    if (UNVAN.test(p)) continue;
+    // "Tel: 0555 123 45 67" gibi harfli ama numara tasiyan parca bolum sayilmaz (bolum sitede herkese acik)
+    if ((p.match(/\d/g) ?? []).length >= 5) continue;
+    if (!bolum && /\p{L}/u.test(p)) bolum = p;
+  }
+  // Ad sitede herkese acik gorunur. Satir ayrilamadiysa ("Ali Yılmaz 290201001 Bilgisayar 05551234567") okul no ve
+  // telefon adin icinde kalirdi: telefon bicimleri ve 3+ haneli sayilar addan atilir (guvenlik denetimi 2026-12-09).
+  if (!ogrenci_no) ogrenci_no = /(?<!\d)\d{7,12}(?!\d)/.exec(ad.replace(/(?:\+?90|0)?\s*5\d{2}[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}/g, " "))?.[0] ?? "";
+  ad = ad
+    .replace(/(?:\+?90|0)?\s*5\d{2}[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}/g, " ")
+    .replace(/\S*\d{3,}\S*/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/[\s\-–—/:,.]+$/, "")
+    .trim();
+  return { ad: ad.slice(0, 60), numara, bolum: bolum.slice(0, 80), ogrenci_no: ogrenci_no.slice(0, 20) };
 }
